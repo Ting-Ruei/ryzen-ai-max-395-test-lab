@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# gpurun：多個人或多支程式共用一顆 GPU 時，所有用到 GPU 的指令都從這裡跑。
+# 用法：gpurun <誰> <做什麼> -- <指令...>
+#       gpurun --check    列出「有開始、沒結束」且不屬於這次開機的紀錄
+# 說明、路徑設定與限制見同目錄 README.md。需要 Linux、bash、flock。
+set -u
+DIR=${GPURUN_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/gpurun}
+LOG=${GPURUN_LOG:-$DIR/gpu-runs.tsv}
+LOCK=${GPURUN_LOCK:-$DIR/gpu.lock}
+usage() { echo '用法：gpurun <誰> <做什麼> -- <指令...>　或　gpurun --check' >&2; exit 2; }
+boot=$(cat /proc/sys/kernel/random/boot_id)
+
+if [ "${1:-}" = "--check" ]; then
+  [ -f "$LOG" ] || { echo "沒有紀錄檔：$LOG"; exit 0; }
+  awk -F'\t' 'NR>1 && $3=="開始"{s[$2 FS $6]=$0} NR>1 && $3=="結束"{delete s[$2 FS $6]} END{for(k in s) print "沒有結束：" s[k]}' "$LOG" | grep -v "$boot"
+  exit 0
+fi
+
+[ $# -ge 4 ] && [ "$3" = "--" ] || usage
+who=$1; what=$2; shift 3
+mkdir -p "$(dirname "$LOG")" "$(dirname "$LOCK")" || exit 1
+exec 9>"$LOCK" || exit 1
+flock 9 || exit 1
+[ -f "$LOG" ] || printf '時間\t開機代號\t狀態\t誰\t做什麼\t程序\t結束碼\t指令\n' > "$LOG"
+sync
+printf '%s\t%s\t開始\t%s\t%s\t%s\t\t%s\n' "$(date '+%F %T')" "$boot" "$who" "$what" "$$" "$*" >> "$LOG"
+sync
+"$@"; rc=$?
+printf '%s\t%s\t結束\t%s\t%s\t%s\t%s\t\n' "$(date '+%F %T')" "$boot" "$who" "$what" "$$" "$rc" >> "$LOG"
+sync
+exit "$rc"

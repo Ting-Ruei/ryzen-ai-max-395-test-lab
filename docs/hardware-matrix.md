@@ -10,6 +10,9 @@
 | Linux `gfx1151`／Radeon 8060S | MinerU VLM | vLLM 0.21 source build、localhost HTTP | `validated-optional` | 30 份／256 頁 soak；標準準確率 benchmark 尚待執行 |
 | Linux `gfx1151`／Radeon 8060S | MinerU VLM | AMD vLLM 0.23.1.dev1 wheel | `rejected` | 三種 attention 設定皆輸出 8,192 個重複 `!` |
 | Linux `gfx1151`／Radeon 8060S | 環境基線（運算 smoke test，2026-12-04） | Ubuntu 26.04.1、核心 7.0.0-44、ROCm 10.2.0（pip）、PyTorch 2.15.0+rocm10.2.0、Mesa 26.0.8、BIOS V1.11 | `smoke-only` | HIP 4,096 筆向量加法、PyTorch 512×512 矩陣、Vulkan compute 1,024 筆、ROCm 容器矩陣均通過；未測效能、模型品質與長時間穩定 |
+| Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | TensorFold `eb3c129b` 原生 HIP（BF16），ROCm SDK 10.2.0 | `experimental` | 單次；繁中衛教 120 查詢三項檢索指標與 CPU FP32 差 0.005 以內；[紀錄](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md) |
+| Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | PyTorch 2.15.0+rocm10.2.0、Transformers 4.57.3，GPU FP32／BF16 | `experimental` | 單次載入；自編向量與繁中衛教組達門檻，另兩組公開集缺 CPU 對照；[紀錄](../results/pytorch-2.15.0-rocm10.2.0/qwen3-embedding-0.6b/README.md) |
+| Linux NPU（XDNA2）／同一台 | XRT 驗證、小型運算、Granite 4.2 3B（2026-12-04） | Ubuntu 官方 XRT 2.21.75、IRON `de1a549` | `smoke-only` | 小運算與一次推論（只生成 1 詞元，未與 CPU 比對）；[紀錄](../results/xrt-2.21.75/npu2-iron-verification/README.md) |
 
 ## 主環境
 
@@ -25,7 +28,8 @@ GPU gfx1151 / AMD Radeon 8060S Graphics
 
 ## 2026-12-04 環境（系統重裝後）
 
-表格最後一列是這個環境；其他列與「主環境」是重裝前的舊系統，保留不改。
+表格中的 `smoke-only` 環境基線與標 2026-12-04 的列屬於這個環境；其他列與「主環境」是
+重裝前的舊系統，保留不改。各列用到的套件版本以各自的紀錄為準。
 
 ```text
 Ubuntu 26.04.1 LTS

@@ -13,6 +13,8 @@
 | Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | TensorFold `eb3c129b` 原生 HIP（BF16），ROCm SDK 10.2.0 | `experimental` | 單次；繁中衛教 120 查詢三項檢索指標與 CPU FP32 差 0.005 以內；[紀錄](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md) |
 | Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | PyTorch 2.15.0+rocm10.2.0、Transformers 4.57.3，GPU FP32／BF16 | `experimental` | 單次載入；自編向量與繁中衛教組達門檻，另兩組公開集缺 CPU 對照；[紀錄](../results/pytorch-2.15.0-rocm10.2.0/qwen3-embedding-0.6b/README.md) |
 | Linux NPU（XDNA2）／同一台 | XRT 驗證、小型運算、Granite 4.2 3B（2026-12-04） | Ubuntu 官方 XRT 2.21.75、IRON `de1a549` | `smoke-only` | 小運算與一次推論（只生成 1 詞元，未與 CPU 比對）；[紀錄](../results/xrt-2.21.75/npu2-iron-verification/README.md) |
+| Linux `gfx1151`／Radeon 8060S | LFM3-1.7B 固定格式判斷（150 題私有集，2026-12-04） | llama.cpp b12957 官方 Vulkan 壓縮檔，排除 Vulkan 後端只用 CPU | `experimental` | 52／150，低於固定回答基準 79／150；同日 GPU 推論啟動後整機重設一次（原因未確認）；[紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) |
+| Linux `gfx1151`／Radeon 8060S | 向量、重排、OCR 用的 HIP 編譯（2026-12-04） | llama.cpp `89a5c5f`、`491219a`、`f727eab`，ROCm SDK 10.2.0 | `experimental` | 只完成指定 target 的編譯，沒有載入模型；[紀錄](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md) |
 
 ## 主環境
 

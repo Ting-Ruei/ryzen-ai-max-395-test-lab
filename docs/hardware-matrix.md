@@ -9,6 +9,7 @@
 | Linux `gfx1151`／Radeon 8060S | MinerU VLM + AOTriton | PyTorch ROCm experimental SDPA | `experimental` | 1 頁較基準減少 18.69%，輸出完全一致 |
 | Linux `gfx1151`／Radeon 8060S | MinerU VLM | vLLM 0.21 source build、localhost HTTP | `validated-optional` | 30 份／256 頁 soak；標準準確率 benchmark 尚待執行 |
 | Linux `gfx1151`／Radeon 8060S | MinerU VLM | AMD vLLM 0.23.1.dev1 wheel | `rejected` | 三種 attention 設定皆輸出 8,192 個重複 `!` |
+| Linux `gfx1151`／Radeon 8060S | 環境基線（運算 smoke test，2026-12-04） | Ubuntu 26.04.1、核心 7.0.0-44、ROCm 10.2.0（pip）、PyTorch 2.15.0+rocm10.2.0、Mesa 26.0.8、BIOS V1.11 | `smoke-only` | HIP 4,096 筆向量加法、PyTorch 512×512 矩陣、Vulkan compute 1,024 筆、ROCm 容器矩陣均通過；未測效能、模型品質與長時間穩定 |
 
 ## 主環境
 
@@ -21,6 +22,34 @@ MinerU 3.4.4
 PyTorch 2.12.0+rocm7.14.0
 GPU gfx1151 / AMD Radeon 8060S Graphics
 ```
+
+## 2026-12-04 環境（系統重裝後）
+
+表格最後一列是這個環境；其他列與「主環境」是重裝前的舊系統，保留不改。
+
+```text
+Ubuntu 26.04.1 LTS
+Linux 7.0.0-44-generic
+BIOS FEVM FAEX1 V1.11（2026-11-23），CPU 微碼 0x0b70003e
+GPU gfx1151 / AMD Radeon 8060S Graphics
+TTM pages_limit=28835840（GTT 上限 110 GiB），VRAM 保留 1 GiB
+ROCm 10.2.0（pip 版，裝在獨立 venv；主機沒有裝 ROCm 套件或 DKMS 驅動）
+HIP 7.17.26434
+PyTorch 2.15.0+rocm10.2.0
+Python 3.14.4
+Mesa 26.0.8-1ubuntu0.3（RADV）
+linux-firmware 20260319.git217ca6e4.1ubuntu
+```
+
+- ROCm 與 PyTorch 來自 AMD 的穩定套件索引
+  `https://stable.repo.amd.com/rocm/whl-next/`，套件指定 `device-gfx1151`。
+- `smoke-only` 只代表「裝得起來、小運算結果正確」。
+- Vulkan 測試要明確選 Radeon 8060S；同一台還會列出 llvmpipe（CPU 軟體裝置）。
+- PyTorch 的 `reset_peak_memory_stats` 在這個組合回報 `Invalid device argument`；
+  移除該呼叫後矩陣運算通過。
+- 這個環境發生過一次
+  [未確認原因的整機重設](../incidents/2026-12-04-data-fabric-sync-flood.md)，
+  不能解讀為長時間穩定。
 
 ## vLLM worker
 

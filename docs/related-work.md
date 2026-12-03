@@ -51,7 +51,8 @@ Python 3.13 vLLM worker，以及長時間 soak／資源觀測。正式 benchmark
   9 次；`dmesg` 與程式輸出都沒有訊息。回報者的繞法是**每個**行程都設
   `GGML_VK_ALLOW_GRAPHICS_QUEUE=1`（有一個沒設，其他的也會錯）。回報用的模型是
   Qwen3.6-35B-A3B，同一串裡 Qwen3 0.6B 沒出現；issue 標籤仍是 `bug-unconfirmed`。
-  單一行程測試乾淨，不代表多服務並行也乾淨。
+  回報者說凡是讓工作輪流的做法都擋得住（例如一次只做一個請求），但只把送出工作的
+  動作序列化沒有用；向量與重排沒被測過。單一行程測試乾淨，不代表多服務並行也乾淨。
 - **模型載入時整機重設**（已核對）：
   [Gufo #599](https://github.com/gufo-org/gufo/issues/599)，data fabric sync flood
   （重設原因 `0x08000800`），回報者列的兩組設定是 3/37 與 4/7；更新 BIOS／AGESA 後
@@ -72,6 +73,40 @@ Python 3.13 vLLM worker，以及長時間 soak／資源觀測。正式 benchmark
   （仍開著）裡 AMD 人員 11/12 說電源管理韌體（PMFW）`10.100.8.0` 以上已解決；
   但 11/18 有使用者在 PMFW `100.16.0`（原文寫法）持續 GPU＋NPU 重疊運算時仍會卡住，
   把資料通道時脈固定在最高檔後 63 小時沒有錯誤。**不能只憑韌體版本認定已修好。**
+
+- **多個服務常駐時，閒置也 100% 忙**（已核對）：
+  [ROCm/TheRock #7578](https://github.com/ROCm/TheRock/issues/7578)（仍開著），
+  Ryzen AI MAX+ 395 上兩個以上握著模型的 Ollama runner 行程，閒置時 GPU 停在 100% 忙、
+  封裝功耗比閒置高約 25 W；後續留言提到其他用戶端，也有人在自己的組合重現不出。
+  [Gufo #272](https://github.com/gufo-org/gufo/issues/272)（已由 PR #317 結案）是同類
+  症狀：回報者歸因於所有行程的硬體 compute queue 合計超過 8；Gufo 的修法是限制每個
+  服務的佇列數。
+- **GPU context 失效後健康端點仍回正常**（已核對）：
+  [Gufo #278](https://github.com/gufo-org/gufo/issues/278)（已由 PR #406 結案），
+  修正前停擺期間 `/health` 與 `/ready` 都回 200；維護者說偵測到失效後改回 503。
+  監控最好送真實請求核對答案。
+- **TensorFold HIP 的 Qwen3 服務沒有登記健康來源**（讀原始碼，未實測）：`eb3c129b`
+  的 CUDA 版 `zig/src/families/qwen3/cuda/native.zig` 有登記，HIP 版
+  `zig/src/families/qwen3/native.zig` 沒有；沒有來源時健康狀態只看服務是否在關閉或
+  過時。
+
+### 常駐服務的品質驗收做法（出自 Gufo 文件，已核對）
+
+來源是 [Gufo](https://github.com/gufo-org/gufo)（自有程式 MIT，改寫的部分與相依套件
+另有聲明）`15f8dcf` 的 Qwen3-Reranker-0.6B 文件；本機沒有執行。
+
+- 基準用官方 Transformers 範例的 fp32、官方權重、一次一對且不補齊，記錄版本；詞元
+  數要和基準完全一致。
+- 比 `l_yes − l_no` 的分差，不比會飽和的機率。
+- 容差約為「用 CPU 模擬引擎精度」最差值的兩倍（每對分差 ≤ 0.15）。另查順序：基準
+  分差大於 0.15 的文件不可顛倒、top-1 一致（基準前兩名差距小於 0.15 時除外）、
+  40 篇查詢的 Kendall tau ≥ 0.98。
+- 併批、換順序、拆批要逐位元相同，取消後下一個請求不受影響（預設設定下；部分檢查
+  只在完整模式跑）。整批文件一起打分的重排模型換順序本來就會變分，不適用這幾項。
+- `gfx1151` 的 `v_wmma` 16 項加總，機率恰為 0 的項也會影響結果（探針 20,000 次有
+  19,895 次改變），不能假設補位完全不影響。
+- 它評估過把 0.6B 重排放到 NPU 而沒有採用：BFP16 模擬超過容差，光線性層估計每個
+  請求 3.5–5.3 秒，GPU 整個請求 1.26 秒。
 
 ### 顯示晶片
 

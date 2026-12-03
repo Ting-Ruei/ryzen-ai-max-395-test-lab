@@ -79,7 +79,7 @@ XRT 內建驗證指標與 IRON 矩陣單次執行數字來自不同測試，不�
 
 ## 來源紀錄
 
-- 模型：[`ibm-granite/granite-4.2-3b`](https://huggingface.co/ibm-granite/granite-4.2-3b)，revision `e459acceac81e5fe67c07d9cfc72329a332e7eb1`，Apache-2.0。分片 SHA-256：`db39eb2776b5404dbfd0696cf7fe5ec671f0dad0e0918c62c5aea9e2eb5825d7`、`8fba6ea17551d5d129eac5191ac9c0fa68fe7b9bee2fcab4bee51b68b0a0a1b6`（以模型庫頁面為準）。
+- 模型：[`ibm-granite/granite-4.2-3b`](https://huggingface.co/ibm-granite/granite-4.2-3b)，revision `e459acceac81e5fe67c07d9cfc72329a332e7eb1`，Apache-2.0。分片 SHA-256：`db39eb2776b5404dbfd0696cf7fe5ec671f0dad0e0918c62c5aea9e2eb5825d7`、`8fba6ea17551d5d129eac519dbd70237139221c7fd0b89623ef54d9711062505`（以模型庫頁面為準）。
 - 向量純編譯 xclbin SHA-256：`a566f74413f45c438f1941dc7817bf0682c273fd3a184734ae610e962c584d12`
 - BF16 純編譯 xclbin SHA-256：`06d286f3dfb16080827da3da97ab376c3a92a5b63b6a0b6672bc73b6a40b7d6d`
 - XRT 驗證封存檔 SHA-256：`57384f0d5cf3fc604b00540ed9b7542826cd961c30a2f3207357c972cc3ef32c`

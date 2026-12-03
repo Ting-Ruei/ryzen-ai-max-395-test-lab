@@ -24,3 +24,9 @@ Transformers、ROCm、vLLM 或硬體衝突，也不納入任一 workload 的相�
 
 除非後續有獨立重現與診斷證據，其他 benchmark 只記錄「曾被獨立系統事件
 中斷」，不得把這個事件轉寫成 MinerU／ROCm failure。
+
+## 相關事件
+
+[2026-12-04 data fabric sync flood 整機重設](2026-12-04-data-fabric-sync-flood.md)：
+同一台機器、重裝系統後的另一次原因未確認的重開，這次下一次開機留下了重設原因碼。
+本事件的舊系統日誌已不在，**無法比對**，不能認定兩次是同一原因。

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# npurun：NPU 指令從這裡跑。用法：MEM_GIB=<GiB> npurun <誰> <做什麼> -- <指令...>
+# XRT 的映射需要較大的鎖定記憶體上限（一般帳號預設常是 8 MiB）。這裡只把「這一次執行」的上限提高
+# （sudo prlimit，不改任何設定檔，程序結束就失效），再交給 gpurun 排 NPU 自己的鎖與記憶體准入。
+# 需要免密碼 sudo；NPU 和 GPU 各排各的隊，記憶體合併計算。
+set -u
+[ $# -ge 4 ] && [ "$3" = "--" ] || { echo '用法：MEM_GIB=<GiB> npurun <誰> <做什麼> -- <指令...>' >&2; exit 2; }
+who=$1; what=$2; shift 3
+DIR=${GPURUN_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/gpurun}
+sudo -n prlimit --pid $$ --memlock=unlimited:unlimited || { echo "npurun：提高鎖定記憶體上限失敗" >&2; exit 3; }
+export RUN_LOCK=${NPURUN_LOCK:-$DIR/npu.lock} RUN_DEV=NPU
+exec "$(dirname "$0")/gpurun" "$who" "$what" -- "$@"

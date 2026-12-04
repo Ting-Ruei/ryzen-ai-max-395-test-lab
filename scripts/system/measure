@@ -1,0 +1,467 @@
+#!/usr/bin/python3.14 -I
+"""measure：包住一個指令，量整段時間、程序樹記憶體峰值、整顆晶片功耗。只用標準函式庫、只讀系統檔。
+
+用法：
+  measure [--out 資料夾] [--interval 0.2] [--idle 10] [--tail 5] -- <指令...>
+  measure --selftest [--out 資料夾]        （只用處理器，不碰 GPU／NPU）
+
+放在 gpurun／npurun「裡面」，排隊等鎖的時間才不會算進去：
+  gpurun <誰> <做什麼> -- ./measure --out <輸出資料夾> -- <指令...>
+
+輸出：power_samples.csv（原始取樣）、summary.json、summary.txt。結束碼＝被包指令的結束碼。
+
+功耗來源：amdgpu hwmon 的 power1_average（標籤 PPT）。這是「整顆晶片封裝」功耗，
+含處理器、GPU、NPU，**不是 NPU 單獨的**，也不是整機插座功耗。讀數是平滑過的：12/04 用
+處理器負載看一次曲線，約 1 秒時間常數（推測，韌體的窗口長度沒查到）。所以「執行中平均」
+在短工作會偏低；指令結束後再取 --tail 秒（預設 5），用「執行加尾段高於空閒的能量」
+換算「校正平均」，要引用功耗就用校正平均與扣空閒能量。不到 5 秒的工作誤差大。
+空閒基準：指令開始前先取樣 --idle 秒（預設 10）。放在 gpurun 裡時別人的 GPU 工作已被擋住，
+但不排隊的處理器工作（編譯、下載、CPU 測試）仍可能在跑，所以會同時記處理器忙碌度並標警示。
+記憶體：程序樹各程序 RSS 相加（共用頁會重複算；只在取樣點看，兩次取樣之間的尖峰會漏）。
+GPU 用的記憶體（GTT／VRAM）不一定算在 RSS 裡，另外記「整機」的增量。
+NPU：sysfs 的累計毫秒是裝置「醒著」多久（含閒置自動休眠前的約 5 秒），不是使用率。
+NPU 功耗與各欄忙碌度：取自顯示晶片驅動的 gpu_metrics（3.0 版、264 位元組；欄位位置照上游 v7.0 標頭編譯算出），
+版本或長度不符就留空並警告。讀它不會喚醒 NPU。只確認過「會跟著 NPU 工作變動」，沒跟外接功率計比，
+平滑特性也沒量過，所以不做校正。amdxdna 的 NPU 感測查詢在這台回 ENODEV（找不到裝置），不能用。
+"""
+import argparse
+import ctypes
+import glob
+import json
+import os
+import resource
+import shlex
+import signal
+import struct
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+PR_SET_CHILD_SUBREAPER = 36
+FIELDS = ["t_s", "phase", "power_avg_w", "power_input_w", "tree_rss_mib", "tree_procs", "gtt_mib",
+          "vram_mib", "mem_available_mib", "cpu_busy_pct", "gpu_busy_pct", "tctl_c",
+          "npu_active_ms", "npu_status", "npu_power_w", "npu_col_max_pct"]
+
+
+def read(path):
+    try:
+        with open(path) as fh:
+            return fh.read().strip()
+    except OSError:
+        return None
+
+
+def num(path, scale=1.0):
+    raw = read(path) if path else None
+    try:
+        return round(int(raw) / scale, 3)
+    except (TypeError, ValueError):
+        return None
+
+
+def npu_metrics(gpu_dir):
+    """(NPU 功耗 W, 各欄忙碌度最大值 %)；讀不到或版本不是 3.0／264 位元組就回 (None, None)。"""
+    try:
+        with open(gpu_dir + "/gpu_metrics", "rb") as fh:
+            blob = fh.read()
+    except (OSError, TypeError):
+        return None, None
+    if len(blob) != 264 or struct.unpack_from("<HBB", blob) != (264, 3, 0):
+        return None, None
+    return round(struct.unpack_from("<H", blob, 116)[0] / 1000, 3), max(struct.unpack_from("<8H", blob, 46))
+
+
+def hwmon(name):
+    for d in glob.glob("/sys/class/hwmon/hwmon*"):
+        if read(d + "/name") == name:
+            return d
+    return None
+
+
+def amd_gpu_dir():
+    for d in sorted(glob.glob("/sys/class/drm/card[0-9]*/device")):
+        if read(d + "/vendor") == "0x1002":
+            return d
+    return None
+
+
+def descendants(root):
+    """root 底下所有子孫程序（靠 /proc/<pid>/task/<tid>/children）。"""
+    found, todo = [], [root]
+    while todo:
+        pid = todo.pop()
+        for path in glob.glob(f"/proc/{pid}/task/*/children"):
+            for child in (read(path) or "").split():
+                found.append(int(child))
+                todo.append(int(child))
+    return found
+
+
+class Sampler:
+    def __init__(self):
+        self.power = hwmon("amdgpu")
+        self.k10 = hwmon("k10temp")
+        self.gpu = amd_gpu_dir()
+        self.npu = "/sys/class/accel/accel0/device/power" if os.path.isdir("/sys/class/accel/accel0") else None
+        self.prev_cpu = self._cpu()
+
+    @staticmethod
+    def _cpu():
+        values = [int(x) for x in read("/proc/stat").split("\n", 1)[0].split()[1:9]]
+        return sum(values), values[3] + values[4]
+
+    def sample(self):
+        total, idle = self._cpu()
+        dt, di = total - self.prev_cpu[0], idle - self.prev_cpu[1]
+        self.prev_cpu = (total, idle)
+        rss, procs = 0, 0
+        for pid in descendants(os.getpid()):
+            statm = read(f"/proc/{pid}/statm")
+            if statm:
+                resident = int(statm.split()[1])
+                if resident:  # 0＝殭屍程序
+                    rss += resident * PAGE
+                    procs += 1
+        available = None
+        for line in (read("/proc/meminfo") or "").splitlines():
+            if line.startswith("MemAvailable:"):
+                available = round(int(line.split()[1]) / 1024, 1)
+        g, h, n = self.gpu, self.power, self.npu
+        npu_w, npu_col = npu_metrics(g)
+        return {
+            "npu_power_w": npu_w,
+            "npu_col_max_pct": npu_col,
+            "power_avg_w": num(h and h + "/power1_average", 1e6),
+            "power_input_w": num(h and h + "/power1_input", 1e6),
+            "tree_rss_mib": round(rss / 2**20, 1),
+            "tree_procs": procs,
+            "gtt_mib": num(g and g + "/mem_info_gtt_used", 2**20),
+            "vram_mib": num(g and g + "/mem_info_vram_used", 2**20),
+            "mem_available_mib": available,
+            "cpu_busy_pct": round(100 * (dt - di) / dt, 1) if dt > 0 else None,
+            "gpu_busy_pct": num(g and g + "/gpu_busy_percent"),
+            "tctl_c": num(self.k10 and self.k10 + "/temp1_input", 1000),
+            "npu_active_ms": num(n and n + "/runtime_active_time"),
+            "npu_status": read(n + "/runtime_status") if n else None,
+        }
+
+
+def column(rows, key):
+    return [r[key] for r in rows if r.get(key) is not None]
+
+
+def mean(values):
+    return round(sum(values) / len(values), 2) if values else None
+
+
+def top(values):
+    return round(max(values), 2) if values else None
+
+
+def measure(args, command):
+    out = Path(args.out or f"measure-{datetime.now():%Y%m%d-%H%M%S}")
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        sys.exit(f"measure：{out} 不是空的，不覆寫")
+    # 讓指令留下的孤兒子孫過繼給本工具，才量得到
+    subreaper = ctypes.CDLL(None).prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) == 0
+    sampler = Sampler()
+    csv = open(out / "power_samples.csv", "w")
+    csv.write(",".join(FIELDS) + "\n")
+    rows, start, synced = [], None, time.monotonic()
+
+    def record(phase):
+        nonlocal synced
+        row = sampler.sample()
+        row["t_s"] = round(time.monotonic() - start, 3)
+        row["phase"] = phase
+        rows.append(row)
+        csv.write(",".join("" if row[k] is None else str(row[k]) for k in FIELDS) + "\n")
+        csv.flush()
+        if time.monotonic() - synced > 2:  # 整機重開時已取的樣本要留得住
+            os.fsync(csv.fileno())
+            synced = time.monotonic()
+
+    stop = []
+    def forward(signum, _frame):
+        stop.append(signum)
+        for pid in descendants(os.getpid()):
+            try:
+                os.kill(pid, signum)
+            except ProcessLookupError:
+                pass
+
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, forward)
+
+    start = time.monotonic() + args.idle
+    due = time.monotonic()
+    while time.monotonic() < start and not stop:
+        record("idle")
+        due += args.interval
+        time.sleep(max(0, min(due, start) - time.monotonic()))
+    if stop:
+        sys.exit(128 + stop[0])
+
+    before = sampler.sample()
+    started_at = datetime.now().astimezone().isoformat(timespec="seconds")
+    start = time.monotonic()
+    try:
+        child = subprocess.Popen(command)
+    except OSError as error:
+        print(f"measure：指令跑不起來：{error}", file=sys.stderr)
+        return 127
+    rc, end, missed, due = None, None, 0, start
+    while rc is None:
+        record("run")
+        due += args.interval
+        while True:
+            # 等到下一個取樣點；期間每 20 毫秒收一次結束的程序，時間才量得準
+            try:
+                while True:
+                    pid, status = os.waitpid(-1, os.WNOHANG)
+                    if pid == 0:
+                        break
+                    if pid == child.pid:
+                        rc, end = os.waitstatus_to_exitcode(status), time.monotonic()
+            except ChildProcessError:
+                pass
+            remaining = due - time.monotonic()
+            if rc is not None or remaining <= 0:
+                break
+            time.sleep(min(0.02, remaining))
+        late = int((time.monotonic() - due) / args.interval)
+        if late > 0:
+            missed += late
+            due += late * args.interval
+    child.returncode = rc
+    leftovers = [read(f"/proc/{p}/comm") for p in descendants(os.getpid())
+                 if (read(f"/proc/{p}/statm") or "0 0").split()[1] != "0"]
+    record("tail")
+    due = time.monotonic()
+    while time.monotonic() - end < args.tail and not stop:
+        due += args.interval
+        time.sleep(max(0, due - time.monotonic()))
+        record("tail")
+    os.fsync(csv.fileno())
+    csv.close()
+
+    wall = end - start
+    idle = [r for r in rows if r["phase"] == "idle"]
+    run = [r for r in rows if r["phase"] == "run"]
+    tail = [r for r in rows if r["phase"] == "tail"]
+    after = tail[0]
+    idle_w, run_w = mean(column(idle, "power_avg_w")), mean(column(run, "power_avg_w"))
+    # 能量：每個樣本代表到下一個樣本為止的那段時間
+    energy, points = 0.0, [(r["t_s"], r["power_avg_w"]) for r in run if r["power_avg_w"] is not None]
+    for i, (t, w) in enumerate(points):
+        nxt = points[i + 1][0] if i + 1 < len(points) else wall
+        energy += w * max(0.0, min(nxt, wall) - t)
+
+    # 感測值是平滑過的，指令結束後的尾巴也是這個指令花掉的能量
+    net = None
+    series = [(r["t_s"], r["power_avg_w"]) for r in run + tail if r["power_avg_w"] is not None]
+    if series and idle_w is not None:
+        net = 0.0
+        for i, (t, w) in enumerate(series):
+            nxt = series[i + 1][0] if i + 1 < len(series) else t + args.interval
+            net += (w - idle_w) * (nxt - t)
+    corrected = round(idle_w + net / wall, 2) if net is not None and args.tail > 0 else None
+
+    def delta(key, base):
+        values = column(run, key) + ([after[key]] if after[key] is not None else [])
+        return round(max(values) - base, 1) if values and base is not None else None
+
+    # NPU 功耗：平滑特性沒量過，只給直接平均、最大值，能量含尾段
+    npu_series = [(r["t_s"], r["npu_power_w"]) for r in run + tail if r["npu_power_w"] is not None]
+    npu_energy = None
+    if npu_series:
+        npu_energy = 0.0
+        for i, (t, w) in enumerate(npu_series):
+            nxt = npu_series[i + 1][0] if i + 1 < len(npu_series) else t + args.interval
+            npu_energy += w * (nxt - t)
+    mem_avail = column(run, "mem_available_mib")
+    warnings = []
+    if sampler.power is None:
+        warnings.append("找不到 amdgpu 功耗感測器，沒有功耗數字")
+    if not npu_series:
+        warnings.append("讀不到 gpu_metrics 的 NPU 欄位（沒有這個檔或版本不是 3.0），沒有 NPU 功耗")
+    if (top(column(idle, "npu_power_w")) or 0) > 0:
+        warnings.append("空閒基準期間 NPU 有功耗（可能有別的 NPU 工作），NPU 數字不能全算在這個指令上")
+    if not idle:
+        warnings.append("沒有量空閒基準")
+    else:
+        cpu, gpu = mean(column(idle, "cpu_busy_pct")), mean(column(idle, "gpu_busy_pct"))
+        if (cpu or 0) > 3 or (gpu or 0) > 5:
+            warnings.append(f"空閒基準期間機器不空（處理器忙碌 {cpu}%、GPU {gpu}%），扣基準後的數字偏低")
+    if wall < 5:
+        warnings.append("整段不到 5 秒，功耗誤差大，記憶體尖峰可能漏掉")
+    if args.tail <= 0:
+        warnings.append("沒取尾段，短工作的功耗與能量偏低")
+    if leftovers:
+        warnings.append(f"指令結束時還有 {len(leftovers)} 個子孫程序在跑：{', '.join(sorted(set(filter(None, leftovers))))}")
+    if not subreaper:
+        warnings.append("無法接管孤兒子孫程序，程序樹可能漏算")
+    if missed:
+        warnings.append(f"有 {missed} 個取樣點來不及取")
+    if stop:
+        warnings.append(f"量測期間收到訊號 {stop[0]}，已轉給子孫程序")
+
+    summary = {
+        "command": command,
+        "started_at": started_at,
+        "exit_code": rc,
+        "wall_s": round(wall, 3),
+        "interval_s": args.interval,
+        "samples": {"idle": len(idle), "run": len(run), "tail": len(tail), "missed": missed},
+        "idle_s": args.idle,
+        "tail_s": args.tail,
+        "memory_mib": {
+            "tree_rss_peak": top(column(run, "tree_rss_mib")),
+            "largest_single_process_rss": round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024, 1),
+            "tree_procs_peak": top(column(run, "tree_procs")),
+            "gtt_increase_peak_whole_machine": delta("gtt_mib", before["gtt_mib"]),
+            "vram_increase_peak_whole_machine": delta("vram_mib", before["vram_mib"]),
+            "available_drop_peak_whole_machine": round(before["mem_available_mib"] - min(mem_avail), 1) if mem_avail else None,
+        },
+        "package_power_w": {
+            "source": "amdgpu hwmon power1_average (PPT)：整顆晶片封裝（處理器＋GPU＋NPU），不是 NPU 單獨",
+            "idle_mean": idle_w,
+            "idle_max": top(column(idle, "power_avg_w")),
+            "run_mean": run_w,
+            "run_max": top(column(run, "power_avg_w")),
+            "run_mean_corrected": corrected,
+            "energy_run_j": round(energy, 1) if points else None,
+            "energy_above_idle_j": round(net, 1) if net is not None else None,
+        },
+        "npu_power_w": {
+            "source": "amdgpu gpu_metrics 3.0 的 average_ipu_power：驅動回報的 NPU 功耗，沒跟功率計比；整機值，含別人的 NPU 工作",
+            "idle_max": top(column(idle, "npu_power_w")),
+            "run_mean": mean(column(run, "npu_power_w")),
+            "run_max": top(column(run, "npu_power_w")),
+            "energy_run_plus_tail_j": round(npu_energy, 2) if npu_energy is not None else None,
+            "col_busy_pct_run_max": top(column(run, "npu_col_max_pct")),
+        },
+        "cpu_busy_pct": {"idle_mean": mean(column(idle, "cpu_busy_pct")), "run_mean": mean(column(run[1:], "cpu_busy_pct"))},
+        "gpu_busy_pct_run_mean": mean(column(run, "gpu_busy_pct")),
+        "tctl_c_run_max": top(column(run, "tctl_c")),
+        "npu_awake_ms": (after["npu_active_ms"] - before["npu_active_ms"])
+        if after["npu_active_ms"] is not None and before["npu_active_ms"] is not None else None,
+        "warnings": warnings,
+    }
+    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n")
+    m, p = summary["memory_mib"], summary["package_power_w"]
+    lines = [
+        f"指令：{shlex.join(command)}",
+        f"開始：{started_at}　結束碼：{rc}　整段時間：{summary['wall_s']} 秒",
+        f"程序樹記憶體峰值（RSS 相加）：{m['tree_rss_peak']} MiB（最多 {m['tree_procs_peak']} 個程序；單一程序最大 {m['largest_single_process_rss']} MiB）",
+        f"整機增量峰值：GTT {m['gtt_increase_peak_whole_machine']} MiB、VRAM {m['vram_increase_peak_whole_machine']} MiB、可用記憶體少了 {m['available_drop_peak_whole_machine']} MiB",
+        f"整顆晶片功耗（PPT，含處理器、GPU、NPU，不是 NPU 單獨）：空閒平均 {p['idle_mean']}／最大 {p['idle_max']} W；執行中直接平均 {p['run_mean']}／最大 {p['run_max']} W",
+        f"校正平均（引用這個）{p['run_mean_corrected']} W；扣空閒能量 {p['energy_above_idle_j']} J（含尾段）；執行期間總能量 {p['energy_run_j']} J（沒校正）",
+        f"NPU 功耗（驅動回報，沒跟功率計比）：空閒最大 {summary['npu_power_w']['idle_max']} W；執行中平均 {summary['npu_power_w']['run_mean']}／最大 {summary['npu_power_w']['run_max']} W；含尾段能量 {summary['npu_power_w']['energy_run_plus_tail_j']} J；欄忙碌最高 {summary['npu_power_w']['col_busy_pct_run_max']}%",
+        f"處理器忙碌：空閒 {summary['cpu_busy_pct']['idle_mean']}%、執行中 {summary['cpu_busy_pct']['run_mean']}%；Tctl 最高 {summary['tctl_c_run_max']}°C；NPU 醒著 {summary['npu_awake_ms']} 毫秒",
+        f"取樣：空閒 {len(idle)}、執行 {len(run)}、尾段 {len(tail)}、漏 {missed}（每 {args.interval} 秒）",
+    ] + [f"注意：{w}" for w in warnings]
+    (out / "summary.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(["--- measure ---"] + lines + [f"輸出：{out}"]), file=sys.stderr)
+    return rc if rc >= 0 else 128 - rc
+
+
+def selftest(args):
+    base = Path(args.out or f"measure-selftest-{datetime.now():%Y%m%d-%H%M%S}")
+    base.mkdir(parents=True, exist_ok=True)
+    me = [sys.executable, "-I", str(Path(__file__).resolve())]
+    py = [sys.executable, "-I", "-c"]
+    report, failed = [], []
+
+    def run(name, command, idle=3):
+        rc = subprocess.run(me + ["--out", str(base / name), "--idle", str(idle), "--"] + command,
+                            capture_output=True).returncode
+        return rc, json.loads((base / name / "summary.json").read_text())
+
+    def check(label, ok, got):
+        report.append(f"{'通過' if ok else '失敗'}｜{label}｜實際 {got}")
+        if not ok:
+            failed.append(label)
+
+    rc, s = run("1-sleep", ["sleep", "5"], idle=5)
+    check("sleep 5：時間 4.95–5.3 秒、結束碼 0", rc == 0 and 4.95 <= s["wall_s"] <= 5.3, f"{s['wall_s']} 秒、{rc}")
+    check("讀得到 NPU 功耗欄位（只驗讀得到，不驗數值：別人可能同時在用 NPU）",
+          s["npu_power_w"]["run_mean"] is not None, f"{s['npu_power_w']['run_mean']} W")
+    check("sleep 5：程序樹記憶體 < 20 MiB", s["memory_mib"]["tree_rss_peak"] < 20, f"{s['memory_mib']['tree_rss_peak']} MiB")
+    diff = s["package_power_w"]["run_mean_corrected"]
+    diff = None if diff is None else round(diff - s["package_power_w"]["idle_mean"], 2)
+    check("sleep 5：校正平均跟空閒差 8 W 以內", diff is not None and abs(diff) <= 8, f"{diff} W")
+
+    load = (
+        "import subprocess,sys,time\n"
+        "burn='import time\\nt=time.monotonic()+10\\nwhile time.monotonic()<t: pass'\n"
+        "kids=[subprocess.Popen([sys.executable,'-I','-c',burn]) for _ in range(8)]\n"
+        "kids.append(subprocess.Popen([sys.executable,'-I','-c',\"import time\\nx=bytearray(b'x')*(1<<30)\\ntime.sleep(8)\"]))\n"
+        "[k.wait() for k in kids]\n"
+    )
+    rc, s = run("2-cpu-load", py + [load], idle=5)
+    m, p = s["memory_mib"], s["package_power_w"]
+    check("8 條忙迴圈＋1 GiB：時間 10–12 秒", rc == 0 and 10 <= s["wall_s"] <= 12, f"{s['wall_s']} 秒")
+    check("程序樹記憶體 1024–1400 MiB", 1024 <= m["tree_rss_peak"] <= 1400, f"{m['tree_rss_peak']} MiB")
+    check("程序樹至少 10 個程序", m["tree_procs_peak"] >= 10, m["tree_procs_peak"])
+    check("最高功耗比空閒平均多 10 W 以上", p["run_max"] is not None and p["run_max"] - p["idle_mean"] >= 10,
+          f"空閒 {p['idle_mean']}、執行平均 {p['run_mean']}、最大 {p['run_max']} W")
+    check("處理器忙碌至少 20%（32 條中的 8 條＝25%）", (s["cpu_busy_pct"]["run_mean"] or 0) >= 20, f"{s['cpu_busy_pct']['run_mean']}%")
+    rows = [line.split(",") for line in (base / "2-cpu-load" / "power_samples.csv").read_text().splitlines()[1:]]
+    plateau = sorted(float(r[2]) for r in rows if r[1] == "run" and float(r[0]) >= 5)
+    plateau = plateau[len(plateau) // 2]
+    check("校正平均跟負載後半段穩定值差 5 W 以內（短工作不偏低）", abs(p["run_mean_corrected"] - plateau) <= 5,
+          f"校正 {p['run_mean_corrected']}、穩定值 {round(plateau, 1)}、直接平均 {p['run_mean']} W")
+    target = p["idle_mean"] + 0.9 * (p["run_max"] - p["idle_mean"])
+    rise = next((float(r[0]) for r in rows if r[1] == "run" and float(r[2]) >= target), None)
+    report.append(f"記錄｜負載開始後功耗爬到峰值九成花 {rise} 秒（感測值的反應時間參考）｜")
+
+    orphan = f"( setsid {shlex.join(py)} \"import time; x=bytearray(b'x')*(300<<20); time.sleep(3)\" & ); sleep 2"
+    rc, s = run("3-orphan", ["sh", "-c", orphan], idle=0)
+    check("脫離的孫程序也算進程序樹（≥300 MiB）並提醒還在跑",
+          s["memory_mib"]["tree_rss_peak"] >= 300 and any("還有" in w for w in s["warnings"]), f"{s['memory_mib']['tree_rss_peak']} MiB")
+    time.sleep(2)
+
+    rc, s = run("4-exit-code", ["sh", "-c", "exit 7"], idle=0)
+    check("結束碼原樣傳回 7", rc == 7 and s["exit_code"] == 7, rc)
+
+    began = time.monotonic()
+    proc = subprocess.Popen(me + ["--out", str(base / "5-signal"), "--idle", "0", "--", "sleep", "30"], stderr=subprocess.DEVNULL)
+    time.sleep(1.5)
+    proc.terminate()
+    rc = proc.wait(timeout=10)
+    took = round(time.monotonic() - began, 1)
+    check("中途 SIGTERM：子程序一起停、摘要照寫、結束碼 143", rc == 143 and took < 5 and (base / "5-signal" / "summary.json").exists(), f"{rc}、{took} 秒")
+
+    report.append(f"結果：{'全部通過' if not failed else f'{len(failed)} 項失敗'}（{sum(1 for x in report if x[:2] in ('通過', '失敗'))} 項）")
+    (base / "selftest.txt").write_text("\n".join(report) + "\n")
+    print("\n".join(report + [f"輸出：{base}"]))
+    return 1 if failed else 0
+
+
+def main():
+    argv = sys.argv[1:]
+    command = []
+    if "--" in argv:
+        cut = argv.index("--")
+        argv, command = argv[:cut], argv[cut + 1:]
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out")
+    parser.add_argument("--interval", type=float, default=0.2)
+    parser.add_argument("--idle", type=float, default=10.0)
+    parser.add_argument("--tail", type=float, default=5.0)
+    parser.add_argument("--selftest", action="store_true")
+    args = parser.parse_args(argv)
+    if args.selftest:
+        return selftest(args)
+    if not command or args.interval <= 0:
+        parser.error("用法：measure [選項] -- <指令...>")
+    return measure(args, command)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

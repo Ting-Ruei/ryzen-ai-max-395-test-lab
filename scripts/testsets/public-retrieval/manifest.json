@@ -1,0 +1,356 @@
+{
+  "bm25_baseline": {
+    "en_mediqa": {
+      "rerank": {
+        "missing": 0,
+        "mrr@10": 0.4889,
+        "ndcg@10": 0.4966,
+        "queries": 189,
+        "recall@10": 0.6783
+      },
+      "retrieval": {
+        "missing": 0,
+        "mrr@10": 0.488,
+        "ndcg@10": 0.496,
+        "queries": 189,
+        "recall@10": 0.6776
+      }
+    },
+    "zh_miracl": {
+      "rerank": {
+        "missing": 0,
+        "mrr@10": 0.4505,
+        "ndcg@10": 0.5001,
+        "queries": 393,
+        "recall@10": 0.7551
+      },
+      "retrieval": {
+        "missing": 0,
+        "mrr@10": 0.4505,
+        "ndcg@10": 0.5001,
+        "queries": 393,
+        "recall@10": 0.7551
+      },
+      "retrieval_biology": {
+        "missing": 0,
+        "mrr@10": 0.6238,
+        "ndcg@10": 0.5868,
+        "queries": 7,
+        "recall@10": 0.7619
+      },
+      "retrieval_health": {
+        "missing": 0,
+        "mrr@10": 0.5972,
+        "ndcg@10": 0.6385,
+        "queries": 6,
+        "recall@10": 0.9167
+      }
+    },
+    "zh_tw_health": {
+      "rerank": {
+        "missing": 0,
+        "mrr@10": 0.7736,
+        "ndcg@10": 0.8039,
+        "queries": 120,
+        "recall@10": 0.9
+      },
+      "retrieval": {
+        "missing": 0,
+        "mrr@10": 0.7715,
+        "ndcg@10": 0.8022,
+        "queries": 120,
+        "recall@10": 0.9
+      }
+    }
+  },
+  "candidates_per_query": 30,
+  "name": "amd395-public-retrieval-fixtures",
+  "not_publishable": {
+    "sources_snapshot": {
+      "files": [
+        "hpa_43338.ods",
+        "tfda_17148.json"
+      ],
+      "label": "不可公開",
+      "reason": "原始快照裡含有提到商業媒體或轉載、沒有收進測試集的篇目；只留本機供重建，不在這個資料夾裡"
+    }
+  },
+  "outputs": {
+    "edge_cases/edge_cases.jsonl": {
+      "bytes": 213923,
+      "sha256": "5c4e83b72b95a65ef5a07a410ed96bff3080aaaaeaa2a8f5b5d19295400fdeac"
+    },
+    "en_mediqa/NOTICE.md": {
+      "bytes": 345,
+      "sha256": "9a45a3ddad3d6db07e2a8bccab36218204e15de844fd1fc6a121056e740c1b42"
+    },
+    "en_mediqa/candidates.jsonl": {
+      "bytes": 411105,
+      "sha256": "46c87877fd5c0df375af95bb1b6265932ae5400817e3635e6b84e46142ce67c5"
+    },
+    "en_mediqa/corpus.jsonl": {
+      "bytes": 2610542,
+      "sha256": "4ab909e49862f12bb6934a02a16f1b988bd16276953cc2fb15c8b08144d17d14"
+    },
+    "en_mediqa/qrels.tsv": {
+      "bytes": 24249,
+      "sha256": "3fe68b81cec3d29e565e1e56560954d6fd342025cb6f77a4f23a72f981cb50de"
+    },
+    "en_mediqa/queries.jsonl": {
+      "bytes": 29708,
+      "sha256": "846a609fc966f5d828a7fca03bac4a425a13b78aa2afc29ee770fe22c91f1fbc"
+    },
+    "zh_miracl/NOTICE.md": {
+      "bytes": 480,
+      "sha256": "bc7b8b135fed17162ed1eb251e30fe7788036bdafb0af6cc0074fb0090a2c3a9"
+    },
+    "zh_miracl/candidates.jsonl": {
+      "bytes": 801427,
+      "sha256": "f96d246fc30c18c740e5e0bc136e88ecee534bd71b7b07309d58ddbc084170bf"
+    },
+    "zh_miracl/corpus.jsonl": {
+      "bytes": 2088879,
+      "sha256": "55a2a80413c41458b62152d4b1b1fe304adff8f8977ec10f09583b91552ce81d"
+    },
+    "zh_miracl/qrels.tsv": {
+      "bytes": 82381,
+      "sha256": "2fe9a8de5def4863f7bb056b1efb74eb5a01cad2bf9228a74153bf8cfb103fea"
+    },
+    "zh_miracl/queries.jsonl": {
+      "bytes": 30376,
+      "sha256": "60f98af1ff8bda792c0e88585f1e19d34279cc510adce29655f381d0e73c316f"
+    },
+    "zh_tw_health/NOTICE.md": {
+      "bytes": 736,
+      "sha256": "a9431f233f2b669943525da09a392d10d2bc4717e95ca03ba5c2bf63ab9da5f1"
+    },
+    "zh_tw_health/candidates.jsonl": {
+      "bytes": 269035,
+      "sha256": "041dc0467e97128de2dc6fa336740a3e7696f470a0c485dfa07a04ffa2db3018"
+    },
+    "zh_tw_health/corpus.jsonl": {
+      "bytes": 1179695,
+      "sha256": "eaad552e9e746d15e55b007bb086734970bcc826a6e5d730f76c0c9312edb0f6"
+    },
+    "zh_tw_health/qrels.tsv": {
+      "bytes": 4705,
+      "sha256": "dfabab718d2f2cd65eb340dc8e0d3413f39483856e8ae06b9e24ec6121aa4c42"
+    },
+    "zh_tw_health/queries.jsonl": {
+      "bytes": 16015,
+      "sha256": "785fe1e20bd4c363d77b11d90932537c28fb9607af769375cf8032ad4fc4ba94"
+    }
+  },
+  "sampling": {
+    "en_mediqa": "四個檔全部問題中，濾成美國聯邦政府來源後仍有正例者全收；語料 = 全部濾後答案",
+    "hard_negatives": "人工標的反例全收；再用 BM25 挑未標註文件補到每題 30 個",
+    "zh_miracl": "MIRACL zh dev 全部查詢；語料 = 開發集標註過的全部段落",
+    "zh_tw_health": "食藥署、國健署各隨機抽 60 題；標題 bigram Jaccard>=0.5 視為同題，從語料移除"
+  },
+  "scripts": {
+    "build.py": "57c34a5d03f1d853703b118338cb116c1c1a529f9ab2f54ef18a83f2a76b46bf",
+    "score.py": "0c08463633a77a5ddd8158ac70f707ee225f6881c9ceeb306bef0bed018c4040",
+    "source_pins.json": "7d44c826872556313cb3ae3d757d7555b60d0a9af9fc430d333bdbe48efe8d5f"
+  },
+  "seed": 20261203,
+  "source_files": {
+    "MEDIQA2019-Task3-QA-TestSet-wLabels.xml": {
+      "bytes": 3164376,
+      "sha256": "df9bca894d252279f200ee78e85d871b57a94b224d75467b7fa38a4a0952cc1d",
+      "url": "https://raw.githubusercontent.com/abachaa/MEDIQA2019/32311a139b583a9ccec133b3f8a21873d4ff3561/MEDIQA_Task3_QA/MEDIQA2019-Task3-QA-TestSet-wLabels.xml"
+    },
+    "MEDIQA2019-Task3-QA-TrainingSet1-LiveQAMed.xml": {
+      "bytes": 2473571,
+      "sha256": "351d60adbaa6c33f2d26e9dbe511117dc43bcd6a4074095daecc34d179f2c0f2",
+      "url": "https://raw.githubusercontent.com/abachaa/MEDIQA2019/32311a139b583a9ccec133b3f8a21873d4ff3561/MEDIQA_Task3_QA/MEDIQA2019-Task3-QA-TrainingSet1-LiveQAMed.xml"
+    },
+    "MEDIQA2019-Task3-QA-TrainingSet2-Alexa.xml": {
+      "bytes": 2510714,
+      "sha256": "00bacd5a61cefa22dee872c8a1efb09407638cbc56833688b89388b620b81944",
+      "url": "https://raw.githubusercontent.com/abachaa/MEDIQA2019/32311a139b583a9ccec133b3f8a21873d4ff3561/MEDIQA_Task3_QA/MEDIQA2019-Task3-QA-TrainingSet2-Alexa.xml"
+    },
+    "MEDIQA2019-Task3-QA-ValidationSet.xml": {
+      "bytes": 673933,
+      "sha256": "d27b9a2084e42d2d5dc5b4a4236bc3f967683da338e188001610d1857f26aa18",
+      "url": "https://raw.githubusercontent.com/abachaa/MEDIQA2019/32311a139b583a9ccec133b3f8a21873d4ff3561/MEDIQA_Task3_QA/MEDIQA2019-Task3-QA-ValidationSet.xml"
+    },
+    "docs-0.jsonl.gz": {
+      "bytes": 97061486,
+      "sha256": "b036ba6a927a4598b314de55a1de200d2a619b28b4327f49e97ec4233d324827",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-0.jsonl.gz"
+    },
+    "docs-1.jsonl.gz": {
+      "bytes": 85538355,
+      "sha256": "d6db9e242bdebeac76f586c0ec9a6301a9ec4a52c64c71949945ba5983467506",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-1.jsonl.gz"
+    },
+    "docs-2.jsonl.gz": {
+      "bytes": 80287705,
+      "sha256": "29f1b1e3bec59770367be71d1698a7afaf7efb8006d168d40a2815025c8d1b43",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-2.jsonl.gz"
+    },
+    "docs-3.jsonl.gz": {
+      "bytes": 76098139,
+      "sha256": "9cfc76c7f9ec9edc12d351913ba0f33a96d496a7449b46a6488f77668acf178d",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-3.jsonl.gz"
+    },
+    "docs-4.jsonl.gz": {
+      "bytes": 60594024,
+      "sha256": "d47cef57928c3452d95cc8499dea37ce6e589808a9315ab2cf9809a23fe349b5",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-4.jsonl.gz"
+    },
+    "docs-5.jsonl.gz": {
+      "bytes": 50492481,
+      "sha256": "17e1d4bf36d3992ccf5c519522ed1dcf896cb72772907e973bfcf1b2dd993e28",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-5.jsonl.gz"
+    },
+    "docs-6.jsonl.gz": {
+      "bytes": 76002940,
+      "sha256": "4b3cdc7aeefc01ca4c2f55ba16ac80d773393068b78d4f971fc3c25c6fb9a859",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-6.jsonl.gz"
+    },
+    "docs-7.jsonl.gz": {
+      "bytes": 71709349,
+      "sha256": "e7541af8c2fb7a96cff271e06047f0b4f00372b205735fabeed6217f9a7bb334",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-7.jsonl.gz"
+    },
+    "docs-8.jsonl.gz": {
+      "bytes": 72069621,
+      "sha256": "f456671170b8286ede8f81feb9d365750af5027465399f63445a441fc96c41a7",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-8.jsonl.gz"
+    },
+    "docs-9.jsonl.gz": {
+      "bytes": 63401726,
+      "sha256": "6c8193e14aafd93fb1ee57eac4f1171a44a0c975ebdefd6e9df1903c1b2fd7ca",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus/resolve/d921ec7e349ce0d28daf30b2da9da5ee698bef0d/miracl-corpus-v1.0-zh/docs-9.jsonl.gz"
+    },
+    "hpa_43338.ods": {
+      "bytes": 397907,
+      "sha256": "9b03e17bb6220ca9f4510789f5031dacf1f941598807509d1a1bf4ff9c928350",
+      "url": "https://www.hpa.gov.tw/Pages/ashx/GetFile.ashx?lang=c&type=1&sid=a9efbc58677d4d92800cd5766a2d10c8"
+    },
+    "qrels.miracl-v1.0-zh-dev.tsv": {
+      "bytes": 94140,
+      "sha256": "5546474d3dc8139014e6571e9f4041848bb0a314ca6d2d4bac708174d71c59eb",
+      "url": "https://huggingface.co/datasets/miracl/miracl/resolve/5be20db9509754dadad47689368639fcec739c00/miracl-v1.0-zh/qrels/qrels.miracl-v1.0-zh-dev.tsv"
+    },
+    "tfda_17148.json": {
+      "bytes": 1380647,
+      "sha256": "6e467fe8901c6df10c86731887c6432089c59ab56eedcd74793d1849e15c881a",
+      "url": "https://data.fda.gov.tw/data/opendata/export/159/json"
+    },
+    "topics.miracl-v1.0-zh-dev.tsv": {
+      "bytes": 16903,
+      "sha256": "5b284a9aabf08bb2d1c88ed7ea276025c9d23846457c5350dc8d391b5e0d0a13",
+      "url": "https://huggingface.co/datasets/miracl/miracl/resolve/5be20db9509754dadad47689368639fcec739c00/miracl-v1.0-zh/topics/topics.miracl-v1.0-zh-dev.tsv"
+    }
+  },
+  "sources": {
+    "hpa-43338": {
+      "commercial": true,
+      "license": "政府資料開放授權條款第1版",
+      "redistribute": true,
+      "revision": "2026-12-03 快照",
+      "url": "https://data.gov.tw/dataset/43338"
+    },
+    "mediqa2019": {
+      "commercial": true,
+      "license": "CC BY 4.0；只收美國聯邦政府來源的答案",
+      "redistribute": true,
+      "revision": "32311a139b583a9ccec133b3f8a21873d4ff3561",
+      "url": "https://github.com/abachaa/MEDIQA2019"
+    },
+    "miracl": {
+      "commercial": true,
+      "license": "Apache-2.0（標註）",
+      "redistribute": true,
+      "revision": "5be20db9509754dadad47689368639fcec739c00",
+      "url": "https://huggingface.co/datasets/miracl/miracl"
+    },
+    "miracl-corpus": {
+      "commercial": true,
+      "license": "段落為維基百科 CC BY-SA 3.0",
+      "redistribute": true,
+      "revision": "d921ec7e349ce0d28daf30b2da9da5ee698bef0d",
+      "url": "https://huggingface.co/datasets/miracl/miracl-corpus"
+    },
+    "tfda-17148": {
+      "commercial": true,
+      "license": "政府資料開放授權條款第1版",
+      "redistribute": true,
+      "revision": "2026-12-03 快照",
+      "url": "https://data.gov.tw/dataset/17148"
+    }
+  },
+  "subsets": {
+    "edge_cases": {
+      "cases": 21,
+      "license": "本專案自編，CC0-1.0",
+      "publishable": true
+    },
+    "en_mediqa": {
+      "build_stats": {
+        "answers_dropped_not_us_gov": 2050,
+        "answers_total": 3042,
+        "queries_all": 378,
+        "queries_with_positive": 189
+      },
+      "candidates_by_source": {
+        "human_judged_negative": 338,
+        "human_judged_positive": 419,
+        "mined_unjudged": 4890,
+        "random_unjudged": 23
+      },
+      "corpus": 780,
+      "doc_chars_max": 55130,
+      "doc_chars_p50": 1354,
+      "doc_chars_p90": 6981,
+      "publishable": true,
+      "queries": 189
+    },
+    "zh_miracl": {
+      "build_stats": {
+        "judged_docs": 3786,
+        "queries": 393
+      },
+      "candidates_by_source": {
+        "human_judged_negative": 2934,
+        "human_judged_positive": 994,
+        "mined_unjudged": 7814,
+        "random_unjudged": 48
+      },
+      "corpus": 3786,
+      "doc_chars_max": 4474,
+      "doc_chars_p50": 157,
+      "doc_chars_p90": 317,
+      "publishable": true,
+      "queries": 393
+    },
+    "zh_tw_health": {
+      "build_stats": {
+        "hpa": {
+          "dropped_mentions_media": 5,
+          "kept": 713,
+          "rows": 787
+        },
+        "removed_near_duplicate_titles": 10,
+        "tfda": {
+          "dropped_mentions_media": 19,
+          "kept": 561,
+          "rows": 584
+        }
+      },
+      "candidates_by_source": {
+        "mined_unjudged": 3480,
+        "official_question_answer_pair": 120
+      },
+      "corpus": 1264,
+      "doc_chars_max": 1475,
+      "doc_chars_p50": 293,
+      "doc_chars_p90": 578,
+      "publishable": true,
+      "queries": 120
+    }
+  },
+  "version": 1
+}

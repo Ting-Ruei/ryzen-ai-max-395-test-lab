@@ -1,6 +1,6 @@
 # 能力表：GPU（HIP）與 NPU（XDNA2）
 
-快照時間：2026-12-04 約 10 時半（UTC+8）。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
+快照時間：2026-12-04 約 11 時半（UTC+8）。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
 NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄」的格子是本實驗室跑過、紀錄
 還沒寫好的。各框架的環境與版本見[硬體與軟體矩陣](hardware-matrix.md)。
 
@@ -46,14 +46,16 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 | Inkling 2 Mini | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Nemotron 3.5 Bolt | 未測 | 未測 | 未測 | 未測 |
 | Nemotron 3.5 Super | 未測 | 未測 | 未測 | 未測 |
-| **LFM 系列**（小模型，整個系列都試；名單還沒盤完） | | | | |
+| **LFM 系列**（小模型，整個系列都試；全系列 58 款見[盤點](lfm-model-inventory.md)） | | | | |
 | 文字：LFM3-1.7B | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)<br>GPU llama.cpp：實驗性（尚無公開紀錄） | 未測 |
 | 判斷模型：d1-2B（Liquid AI 出的、同一份 LFM 授權，名稱不帶 LFM） | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
-| 文字其他款：LFM2.5-1.2B-Instruct、LFM2-350M-Extract、LFM2-1.2B-Extract 等 | 未測 | 未測 | 未測 | 未測 |
+| 文字其他款（含 LFM2.5-1.2B-Instruct，[清單](lfm-model-inventory.md)） | 未測 | 未測 | 未測 | 未測 |
 | 向量：[LFM2.5-Embedding-350M](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
 | 多向量檢索：[LFM2-ColBERT-350M、LFM2.5-ColBERT-350M](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
 | 視覺：[LFM2-VL 三款、LFM2.5-VL 三款與兩款 Extract、LFM3-VL-2B](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
 | 多模態：[LFM3-Omni-2B](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
+| 音訊：[四款](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
+| 編碼器與分類：[六款](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
 | **本來就要用的工具：向量、重排、OCR** | | | | |
 | jina-embeddings-v5-omni-small（只算文字） | CPU：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md) | GPU PyTorch：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)<br>NPU IRON：[**已驗證**](../results/iron-de1a549/npu2-embeddings/README.md) | GPU llama.cpp：[實驗性](../results/gpu-service-smoke/jina-and-glm-ocr/README.md)<br>NPU Artlite：[**已驗證**](../results/artlite-1b3b0be/npu2-embeddings/README.md) | GPU：實驗性（[公開紀錄](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md)只到編譯） |
 | jina-reranker-v3.5 | CPU：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) | GPU PyTorch：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) | GPU llama.cpp：[實驗性](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md)（只編譯） | GPU：[**已驗證**](../results/tensorfold-eb3c129b/jina-reranker-v3.5/README.md) |
@@ -70,9 +72,8 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 - **Inkling 2 Mini**：處理器版能載入、能生成；判斷題還沒跑完。同樣沒有標準答案、沒有重跑比對。
 - **其他三款大模型**：還沒執行。
 - **LFM3-1.7B、d1-2B**：只用判斷題跑過，沒有標準答案、沒有重跑比對。LFM3-1.7B 的 GPU 那輪
-  跑到一部分就停了，紀錄還沒公開。
-- **其他 LFM**：向量、多向量、視覺、多模態只查了公開資料上的[名單](lfm-model-inventory.md)，
-  沒下載、沒執行；文字款只列了手上知道的幾個。
+  跑到一部分就停了，紀錄還沒公開。LFM3-1.7B 用的是第三方轉的量化檔，不是官方檔。
+- **其他 LFM**：全系列只查了公開資料上的[名單](lfm-model-inventory.md)，沒有照它跑過。
 - **jina 向量**：處理器、PyTorch、llama.cpp 都沒做重跑比對。TensorFold 本機已跑過一批，公開
   紀錄還沒寫。
 - **jina 重排**：llama.cpp 只編譯過，沒有載入模型。TensorFold 的程式修改還沒公開、也沒有第二方

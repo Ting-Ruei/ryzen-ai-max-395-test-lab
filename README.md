@@ -91,7 +91,7 @@ docs/                         方法、硬體矩陣與相關工作
 incidents/                    與 workload 判定分離的系統事件
 results/                      不含私人輸入的結果摘要
 scripts/omnidocbench/         可斷線續跑的雙軌評測腳本
-scripts/system/               GPU 排隊記錄與遠端每秒狀態記錄
+scripts/system/               GPU／NPU 排隊與記憶體登記、遠端每秒狀態記錄、量測工具
 reproducibility.lock.yaml     已固定的版本與模型 revision
 SECURITY.md                   公開前的資料與祕密規則
 ```

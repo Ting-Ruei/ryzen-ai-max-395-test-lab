@@ -18,14 +18,15 @@
 
 ## 安裝與執行
 
-建置與算分腳本、`manifest.json` 與資料檔**還沒放進本 repo**。
+建置與算分腳本和 `manifest.json` 在 [scripts/testsets/public-retrieval/](../scripts/testsets/public-retrieval/)；資料檔沒放進本 repo，用腳本重建。
+原始下載快照不放（含沒收進測試集的篇目）。
 
 ```
-python3 -I scripts/build.py --raw <下載目錄> --out <輸出目錄> [--snapshot <快照目錄>]
-python3 -I scripts/score.py --subset-dir <子集> --run run.jsonl --mode retrieval|rerank
+python3 -I scripts/testsets/public-retrieval/build.py --raw <下載目錄> --out <輸出目錄> [--snapshot <快照目錄>]
+python3 -I scripts/testsets/public-retrieval/score.py --subset-dir <子集> --run run.jsonl --mode retrieval|rerank
 ```
 
-下載檔的 sha256 釘在 `scripts/source_pins.json`。抽樣亂數種子 20261203，每個子集用「種子:子集名」初始化。
+下載檔的 sha256 釘在 [source_pins.json](../scripts/testsets/public-retrieval/source_pins.json)。抽樣亂數種子 20261203，每個子集用「種子:子集名」初始化。
 
 ## 測試資料
 
@@ -67,7 +68,7 @@ python3 -I scripts/score.py --subset-dir <子集> --run run.jsonl --mode retriev
 
 ## Provenance
 
-- manifest：`manifest.json`，sha256 `64c8a808533de2d58c73626433436f3e37e6414ac0206214fa3ab91ea54c9b20`
+- manifest：[manifest.json](../scripts/testsets/public-retrieval/manifest.json)，sha256 `64c8a808533de2d58c73626433436f3e37e6414ac0206214fa3ab91ea54c9b20`
 - result bundle SHA-256：`SHA256SUMS` 檔本身 `460697429ca5f1d8dd03219290cd180e17d5bce2c714c61935d19df3c6aa4df5`
 - 執行日期／時區：2026-12-04，UTC+8
 - 相關上游 Issue／PR：無

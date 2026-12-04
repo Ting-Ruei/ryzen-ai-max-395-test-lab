@@ -15,6 +15,10 @@
 | Linux NPU（XDNA2）／同一台 | XRT 驗證、小型運算、Granite 4.2 3B（2026-12-04） | Ubuntu 官方 XRT 2.21.75、IRON `de1a549` | `smoke-only` | 小運算與一次推論（只生成 1 詞元，未與 CPU 比對）；[紀錄](../results/xrt-2.21.75/npu2-iron-verification/README.md) |
 | Linux `gfx1151`／Radeon 8060S | LFM3-1.7B 固定格式判斷（150 題私有集，2026-12-04） | llama.cpp b12957 官方 Vulkan 壓縮檔，排除 Vulkan 後端只用 CPU | `experimental` | 52／150，低於固定回答基準 79／150；同日 GPU 推論啟動後整機重設一次（原因未確認）；[紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) |
 | Linux `gfx1151`／Radeon 8060S | 向量、重排、OCR 用的 HIP 編譯（2026-12-04） | llama.cpp `89a5c5f`、`491219a`、`f727eab`，ROCm SDK 10.2.0 | `experimental` | 只完成指定 target 的編譯，沒有載入模型；[紀錄](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md) |
+| Linux NPU（XDNA2）／同一台 | Qwen3、Jina v5 omni-small 文字向量（2026-12-04） | IRON `de1a549`、XRT 2.21.75 | `experimental` | 合成輸入對 CPU 標準答案；未測檢索資料集與功耗；[紀錄](../results/iron-de1a549/npu2-embeddings/README.md) |
+| Linux NPU（XDNA2）／同一台 | Qwen3、Jina v5 omni-small 文字向量（2026-12-04） | Artlite `1b3b0be` | `experimental` | 合成輸入；Jina 同程序三輪逐位元相同；[紀錄](../results/artlite-1b3b0be/npu2-embeddings/README.md) |
+| Linux `gfx1151`／Radeon 8060S | Jina v5 omni-small 向量、Jina reranker v3.5（2026-12-04） | PyTorch 2.15.0+rocm10.2.0，GPU FP32／BF16 | `experimental` | 合成輸入對 CPU FP32；[向量](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)、[重排](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) |
+| Linux `gfx1151`／Radeon 8060S | 向量、重排、GLM-OCR 服務短測（2026-12-04） | llama.cpp HIP、Transformers | `smoke-only` | 單次載入、合成輸入；[紀錄](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) |
 
 ## 主環境
 

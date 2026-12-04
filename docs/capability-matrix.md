@@ -168,5 +168,5 @@ IRON 那份紀錄的標準答案當時沒有為這個模型另訂門檻，本表
 
 | 功能 | 狀態 |
 |---|---|
-| TensorFold 的 NPU 後端 | 未實作（開發中，還沒有公開紀錄） |
+| TensorFold 的 NPU 後端 | 實驗性：只用[測試替身](../results/tensorfold-eb3c129b/npu-backend-test-double/README.md)驗過，**沒在 NPU 上跑過**；程式還沒公開 |
 | 同一個介面選 GPU 或 NPU 執行，並記下哪些步驟退回 CPU | 未實作 |

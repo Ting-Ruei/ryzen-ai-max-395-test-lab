@@ -27,7 +27,7 @@ reranking 與批次 AI 工作。
 | ROCm／HIP | 7.14／7.14.60850 |
 
 完整、分 workload 的狀態見 [硬體與軟體矩陣](docs/hardware-matrix.md)。
-GPU 與 NPU 上哪些能力已驗證、哪些是實驗性或未實作，見[能力表](docs/capability-matrix.md)。
+每個模型走到哪一層、GPU 與 NPU 哪條路已驗證，見[能力表](docs/capability-matrix.md)。
 
 ## MinerU 目前結果
 

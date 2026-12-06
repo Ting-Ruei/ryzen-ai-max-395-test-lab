@@ -1,6 +1,6 @@
 # 能力表：GPU（HIP）與 NPU（XDNA2）
 
-快照時間：2026-12-04 約 11 時半（UTC+8）。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
+快照時間：2026-12-04 約 11 時半（UTC+8）；大模型各列與停用範圍 2026-12-07 更新。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
 NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄」的格子是本實驗室跑過、紀錄
 還沒寫好的。各框架的環境與版本見[硬體與軟體矩陣](hardware-matrix.md)。
 
@@ -42,10 +42,10 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 |---|---|---|---|---|
 | **大模型（五款）** | | | | |
 | Qwen3.8-27B | 未測 | 未測 | GPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)<br>CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
-| Qwen3.8-Flash-Next | 未測 | 未測 | 未測 | 未測 |
+| Qwen3.8-Flash-Next | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Inkling 2 Mini | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
-| Nemotron 3.5 Bolt | 未測 | 未測 | 未測 | 未測 |
-| Nemotron 3.5 Super | 未測 | 未測 | 未測 | 未測 |
+| Nemotron 3.5 Bolt | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
+| Nemotron 3.5 Super | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | **LFM 系列**（小模型，整個系列都試；全系列 58 款見[盤點](lfm-model-inventory.md)） | | | | |
 | 文字：LFM3-1.7B | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)<br>GPU llama.cpp：實驗性（尚無公開紀錄） | 未測 |
 | 判斷模型：d1-2B（Liquid AI 出的、同一份 LFM 授權，名稱不帶 LFM） | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
@@ -66,11 +66,14 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 
 ### 沒到已驗證的原因
 
-- **Qwen3.8-27B**：llama.cpp 在 GPU 上跑完一輪 150 題私有判斷題（不思考）；開思考那輪整機
-  [硬重置](../incidents/2026-12-04-data-fabric-sync-flood.md)（原因未查明），之後 GPU 上的大型語言模型文字生成暫停。處理器版只用自編
-  暖身試過。沒有第 1 層的標準答案可比，也沒有重跑比對。
-- **Inkling 2 Mini**：處理器版能載入、能生成；判斷題還沒跑完。同樣沒有標準答案、沒有重跑比對。
-- **其他三款大模型**：還沒執行。
+- **Qwen3.8-27B**：llama.cpp 在 GPU 上跑完一輪 150 題私有判斷題（不思考）；開思考的生成中多次整機
+  [硬重置](../incidents/2026-12-04-data-fabric-sync-flood.md)（原因未查明），之後 GPU 上逐字產生文字的工作（含讀圖認字）
+  一律暫停。處理器版只用自編暖身試過。沒有第 1 層的標準答案可比，也沒有重跑比對。
+- **Inkling 2 Mini**：處理器版跑完一輪判斷題。沒有標準答案、沒有重跑比對。
+- **Qwen3.8-Flash-Next**：處理器版判斷題跑兩輪，150 題輸出相同；沒有第 1 層的標準答案可比。
+- **Nemotron 3.5 Bolt、Nemotron 3.5 Super**：處理器版各跑完一輪判斷題，沒有標準答案、沒有重跑比對。
+- 另外跑過、不在上面五款裡：Qwen4-35B-A3B（第三方量化，處理器版一輪判斷題，
+  [紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)）。
 - **LFM3-1.7B、d1-2B**：只用判斷題跑過，沒有標準答案、沒有重跑比對。LFM3-1.7B 的 GPU 那輪
   跑到一部分就停了，紀錄還沒公開。LFM3-1.7B 用的是第三方轉的量化檔，不是官方檔。
 - **其他 LFM**：全系列只查了公開資料上的[名單](lfm-model-inventory.md)，沒有照它跑過。

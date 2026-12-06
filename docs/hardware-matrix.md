@@ -13,7 +13,7 @@
 | Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | TensorFold `eb3c129b` 原生 HIP（BF16），ROCm SDK 10.2.0 | `experimental` | 單次；繁中衛教 120 查詢三項檢索指標與 CPU FP32 差 0.005 以內；[紀錄](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md) |
 | Linux `gfx1151`／Radeon 8060S | Qwen3-Embedding-0.6B（2026-12-04） | PyTorch 2.15.0+rocm10.2.0、Transformers 4.57.3，GPU FP32／BF16 | `experimental` | 單次載入；自編向量與繁中衛教組達門檻，另兩組公開集缺 CPU 對照；[紀錄](../results/pytorch-2.15.0-rocm10.2.0/qwen3-embedding-0.6b/README.md) |
 | Linux NPU（XDNA2）／同一台 | XRT 驗證、小型運算、Granite 4.2 3B（2026-12-04） | Ubuntu 官方 XRT 2.21.75、IRON `de1a549` | `smoke-only` | 小運算與一次推論（只生成 1 詞元，未與 CPU 比對）；[紀錄](../results/xrt-2.21.75/npu2-iron-verification/README.md) |
-| Linux `gfx1151`／Radeon 8060S | LFM3-1.7B、Qwen3.8-27B、Nemotron 3.5 Lightning、d1-2B 固定格式判斷（150 題私有集，2026-12-04） | llama.cpp b12957：官方壓縮檔（Vulkan／只用 CPU）與自行編譯的 HIP 版 | `experimental` | 固定回答基準 79／150；LFM3（CPU）52、Nemotron（Vulkan）70、d1-2B（CPU）70、Qwen3.8-27B（HIP）104（高風險漏 11／53、事前上限 8，沒過）；GPU 開思考生成中整機重設三次（原因未確認）；[紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) |
+| Linux `gfx1151`／Radeon 8060S | 固定格式判斷（150 題私有集，2026-12-04）：Qwen3.8-Flash-Next、Inkling 2 Mini、Qwen4-35B-A3B、Qwen3.8-27B、Nemotron 3.5 Super／Bolt／Lightning、d1-2B、LFM3-1.7B | llama.cpp b12957：官方壓縮檔（Vulkan／只用 CPU）與自行編譯的 HIP 版；Qwen4-35B-A3B 用自行編譯的 b12973 CPU 版 | `experimental` | 固定回答基準 79／150，高風險漏判上限 8／53。過關（都只用 CPU）：Flash-Next 114（漏 5）、Inkling 2 Mini 112（漏 4）。沒過：Qwen4-35B-A3B（CPU）108（漏 9）、Qwen3.8-27B（HIP）104（漏 11）、Super（CPU）101（漏 10）、Bolt（CPU）95（漏 9）、Lightning（Vulkan）70、d1-2B（CPU）70、LFM3（CPU）52；GPU 逐字生成中整機重設六次（原因未確認）；[紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) |
 | Linux `gfx1151`／Radeon 8060S | 向量、重排、OCR 用的 HIP 編譯（2026-12-04） | llama.cpp `89a5c5f`、`491219a`、`f727eab`，ROCm SDK 10.2.0 | `experimental` | 只完成指定 target 的編譯，沒有載入模型；[紀錄](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md) |
 | Linux NPU（XDNA2）／同一台 | Qwen3、Jina v5 omni-small 文字向量（2026-12-04） | IRON `de1a549`、XRT 2.21.75 | `experimental` | 合成輸入對 CPU 標準答案；未測檢索資料集與功耗；[紀錄](../results/iron-de1a549/npu2-embeddings/README.md) |
 | Linux NPU（XDNA2）／同一台 | Qwen3、Jina v5 omni-small 文字向量（2026-12-04） | Artlite `1b3b0be` | `experimental` | 合成輸入；Jina 同程序三輪逐位元相同；[紀錄](../results/artlite-1b3b0be/npu2-embeddings/README.md) |
@@ -57,9 +57,9 @@ linux-firmware 20260319.git217ca6e4.1ubuntu
 - Vulkan 測試要明確選 Radeon 8060S；同一台還會列出 llvmpipe（CPU 軟體裝置）。
 - PyTorch 的 `reset_peak_memory_stats` 在這個組合回報 `Invalid device argument`；
   移除該呼叫後矩陣運算通過。
-- 這個環境發生過三次
+- 這個環境到 2026-12-07 為止發生過六次
   [未確認原因的整機重設](../incidents/2026-12-04-data-fabric-sync-flood.md)，
-  不能解讀為長時間穩定。GPU 上的大型語言模型文字生成目前暫停。
+  不能解讀為長時間穩定。GPU 上逐字產生文字的工作（含讀圖認字）目前暫停。
 
 ## vLLM worker
 

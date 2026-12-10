@@ -19,6 +19,7 @@
 | Linux NPU（XDNA2）／同一台 | Qwen3、Jina v5 omni-small 文字向量（2026-12-04） | Artlite `1b3b0be` | `experimental` | 合成輸入；Jina 同程序三輪逐位元相同；[紀錄](../results/artlite-1b3b0be/npu2-embeddings/README.md) |
 | Linux `gfx1151`／Radeon 8060S | Jina v5 omni-small 向量、Jina reranker v3.5（2026-12-04） | PyTorch 2.15.0+rocm10.2.0，GPU FP32／BF16 | `experimental` | 合成輸入對 CPU FP32；[向量](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)、[重排](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) |
 | Linux `gfx1151`／Radeon 8060S | 向量、重排、GLM-OCR 服務短測（2026-12-04） | llama.cpp HIP、Transformers | `smoke-only` | 單次載入、合成輸入；[紀錄](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) |
+| Linux NPU（XDNA2）／同一台 | Jina reranker v3.5（2026-12-10） | IRON `de1a549` 匯出整圖、XRT 2.21.75、修改版 TensorFold 伺服器（未公開） | `experimental` | 12 組合成輸入排序與 CPU FP32 相同；單次請求上限 2,048 詞元；未測併發、長時間與功耗；[紀錄](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md) |
 
 ## 主環境
 

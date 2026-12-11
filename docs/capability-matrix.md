@@ -1,6 +1,6 @@
 # 能力表：GPU（HIP）與 NPU（XDNA2）
 
-快照時間：2026-12-04 約 11 時半（UTC+8）；大模型各列與停用範圍 2026-12-07 更新。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
+快照時間：2026-12-04 約 11 時半（UTC+8）；大模型各列與停用範圍 2026-12-07 更新，Qwen4-35B-A3B 列與 jina 重排的 NPU 結果 2026-12-10 補上。裝置：AMD Ryzen AI Max+ 395，GPU `gfx1151`／Radeon 8060S，
 NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄」的格子是本實驗室跑過、紀錄
 還沒寫好的。各框架的環境與版本見[硬體與軟體矩陣](hardware-matrix.md)。
 
@@ -40,12 +40,13 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 
 | 模型 | 1 基本能跑 | 2 AMD 原生框架 | 3 開源框架 | 4 TensorFold |
 |---|---|---|---|---|
-| **大模型（五款）** | | | | |
+| **大模型（六款）** | | | | |
 | Qwen3.8-27B | 未測 | 未測 | GPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)<br>CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Qwen3.8-Flash-Next | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Inkling 2 Mini | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Nemotron 3.5 Bolt | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | Nemotron 3.5 Super | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
+| Qwen4-35B-A3B | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
 | **LFM 系列**（小模型，整個系列都試；全系列 58 款見[盤點](lfm-model-inventory.md)） | | | | |
 | 文字：LFM3-1.7B | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)<br>GPU llama.cpp：實驗性（尚無公開紀錄） | 未測 |
 | 判斷模型：d1-2B（Liquid AI 出的、同一份 LFM 授權，名稱不帶 LFM） | 未測 | 未測 | CPU llama.cpp：[實驗性](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md) | 未測 |
@@ -58,7 +59,7 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 | 編碼器與分類：[六款](lfm-model-inventory.md) | 未測 | 未測 | 未測 | 未測 |
 | **本來就要用的工具：向量、重排、OCR** | | | | |
 | jina-embeddings-v5-omni-small（只算文字） | CPU：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md) | GPU PyTorch：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)<br>NPU IRON：[**已驗證**](../results/iron-de1a549/npu2-embeddings/README.md) | GPU llama.cpp：[實驗性](../results/gpu-service-smoke/jina-and-glm-ocr/README.md)<br>NPU Artlite：[**已驗證**](../results/artlite-1b3b0be/npu2-embeddings/README.md) | GPU：實驗性（[公開紀錄](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md)只到編譯） |
-| jina-reranker-v3.5 | CPU：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) | GPU PyTorch：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) | GPU llama.cpp：[實驗性](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md)（只編譯） | GPU：[**已驗證**](../results/tensorfold-eb3c129b/jina-reranker-v3.5/README.md) |
+| jina-reranker-v3.5 | CPU：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) | GPU PyTorch：[**已驗證**](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md)<br>NPU IRON：[**已驗證**](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md)（≤2,048 詞元） | GPU llama.cpp：[實驗性](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md)（只編譯） | GPU：[**已驗證**](../results/tensorfold-eb3c129b/jina-reranker-v3.5/README.md)<br>NPU：[**已驗證**](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md)（≤2,048 詞元） |
 | Qwen3-Embedding-0.6B | CPU：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/qwen3-embedding-0.6b/README.md) | GPU PyTorch：[實驗性](../results/pytorch-2.15.0-rocm10.2.0/qwen3-embedding-0.6b/README.md)<br>NPU IRON：[實驗性](../results/iron-de1a549/npu2-embeddings/README.md) | NPU Artlite：[實驗性](../results/artlite-1b3b0be/npu2-embeddings/README.md) | GPU：[實驗性](../results/tensorfold-eb3c129b/qwen3-embedding-0.6b/README.md) |
 | Qwen3-Reranker-0.6B | CPU：實驗性（尚無公開紀錄） | 未測 | 未測 | 未測 |
 | GLM-OCR | 未測 | 未測 | GPU llama.cpp：[實驗性](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) | 未測 |
@@ -72,8 +73,7 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 - **Inkling 2 Mini**：處理器版跑完一輪判斷題。沒有標準答案、沒有重跑比對。
 - **Qwen3.8-Flash-Next**：處理器版判斷題跑兩輪，150 題輸出相同；沒有第 1 層的標準答案可比。
 - **Nemotron 3.5 Bolt、Nemotron 3.5 Super**：處理器版各跑完一輪判斷題，沒有標準答案、沒有重跑比對。
-- 另外跑過、不在上面五款裡：Qwen4-35B-A3B（第三方量化，處理器版一輪判斷題，
-  [紀錄](../results/llama.cpp-b12957/lfm3-1.7b-structured-decision/README.md)）。
+- **Qwen4-35B-A3B**：用第三方量化檔，處理器版跑完一輪判斷題。沒有標準答案、沒有重跑比對。
 - **LFM3-1.7B、d1-2B**：只用判斷題跑過，沒有標準答案、沒有重跑比對。LFM3-1.7B 的 GPU 那輪
   跑到一部分就停了，紀錄還沒公開。LFM3-1.7B 用的是第三方轉的量化檔，不是官方檔。
 - **其他 LFM**：全系列只查了公開資料上的[名單](lfm-model-inventory.md)，沒有照它跑過。
@@ -92,7 +92,7 @@ NPU XDNA2。狀態依本 repo 已有的紀錄；少數標「尚無公開紀錄�
 |---|---|---|---|---|
 | Qwen3-Embedding-0.6B（向量） | 實驗性 | 實驗性 | 未實作 | 實驗性 |
 | jina-embeddings-v5-omni-small（向量，只算文字部分） | 實驗性 | **已驗證** | 未實作 | **已驗證** |
-| jina-reranker-v3.5（重排） | **已驗證** | 未實作 | 未實作 | 未實作（開發中，尚無結果） |
+| jina-reranker-v3.5（重排） | **已驗證** | **已驗證**（≤2,048 詞元） | 未實作 | 未實作（開發中，尚無結果） |
 | OCR | 實驗性 | 未實作 | 未實作 | 未實作 |
 
 ## 各實作的驗收證據
@@ -144,6 +144,7 @@ IRON 那份紀錄的標準答案當時沒有為這個模型另訂門檻，本表
 | GPU：PyTorch（FP32、BF16） | **已驗證** | 分兩次載入，27／27 分數相同 | ✓ | ✓ | ✓ | ✓ | — | — | [PyTorch](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) |
 | GPU：PyTorch 服務（BF16） | **已驗證** | 分數跟另一程序的 BF16 完全相同 | ✓ | ✓ | ✓ | ✓ | — | — | [服務短測](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) |
 | GPU：TensorFold HIP（BF16） | **已驗證** | 同程序 3 輪、兩個程序逐位元相同 | ✓ | ✓ | ✓ | ✓ | — | — | [TensorFold](../results/tensorfold-eb3c129b/jina-reranker-v3.5/README.md) |
+| NPU：IRON＋XRT（高精度，≤2,048 詞元） | **已驗證** | 換一版伺服器重新載入，36／36 分數相同 | ✓ | ✓ | ✓ | ✓ | — | — | [NPU](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md) |
 | GPU：llama.cpp HIP | 實驗性（只編譯） | — | — | — | — | — | — | — | [HIP 編譯](../results/llama.cpp-hip-gfx1151/embedding-rerank-ocr-build/README.md) |
 
 重排分數會隨同一請求裡的候選清單而變（逐篇單送與整批送不同），比較時要用同一份清單。
@@ -171,5 +172,5 @@ IRON 那份紀錄的標準答案當時沒有為這個模型另訂門檻，本表
 
 | 功能 | 狀態 |
 |---|---|
-| TensorFold 的 NPU 後端 | 實驗性：只用[測試替身](../results/tensorfold-eb3c129b/npu-backend-test-double/README.md)驗過，**沒在 NPU 上跑過**；程式還沒公開 |
+| TensorFold 的 NPU 後端 | 實驗性：重排模型[在 NPU 上跑過](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md)；向量模型的公開紀錄只到[測試替身](../results/tensorfold-eb3c129b/npu-backend-test-double/README.md)；程式還沒公開 |
 | 同一個介面選 GPU 或 NPU 執行，並記下哪些步驟退回 CPU | 未實作 |

@@ -20,6 +20,7 @@
 | Linux `gfx1151`／Radeon 8060S | Jina v5 omni-small 向量、Jina reranker v3.5（2026-12-04） | PyTorch 2.15.0+rocm10.2.0，GPU FP32／BF16 | `experimental` | 合成輸入對 CPU FP32；[向量](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)、[重排](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) |
 | Linux `gfx1151`／Radeon 8060S | 向量、重排、GLM-OCR 服務短測（2026-12-04） | llama.cpp HIP、Transformers | `smoke-only` | 單次載入、合成輸入；[紀錄](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) |
 | Linux NPU（XDNA2）／同一台 | Jina reranker v3.5（2026-12-10） | IRON `de1a549` 匯出整圖、XRT 2.21.75、修改版 TensorFold 伺服器（未公開） | `experimental` | 12 組合成輸入排序與 CPU FP32 相同；單次請求上限 2,048 詞元；未測併發、長時間與功耗；[紀錄](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md) |
+| Linux `gfx1151`／Radeon 8060S | PaddleOCR 3.8.0 PP-OCRv6 OCR（2026-12-17） | Paddle 3.5.0.dev 原始碼自建 ROCm wheel（`develop` `4f8d9d8`）、ROCm 7.2.4 容器、Python 3.12 | `experimental` | 稳態 0.5s/頁（1240×1754）；新解析度第一頁 ~55s（MIOpen 编译）；常駐 1.3 GiB；自製 14 項 ground-truth 14/14，未用官方 evaluator；[紀錄](../results/paddleocr-3.8.0/rocm-gfx1151-build/README.md) |
 
 ## 主環境
 
@@ -61,6 +62,20 @@ linux-firmware 20260319.git217ca6e4.1ubuntu
 - 這個環境到 2026-12-07 為止發生過六次
   [未確認原因的整機重設](../incidents/2026-12-04-data-fabric-sync-flood.md)，
   不能解讀為長時間穩定。GPU 上逐字產生文字的工作（含讀圖認字）目前暫停。
+
+## 2026-12-17 環境（容器 ROCm，PaddleOCR）
+
+PaddleOCR 列屬於這個環境；核心比 2026-12-04 環境更新，ROCm userspace 全部在容器內：
+
+```text
+Ubuntu 26.04.1
+Linux 7.0.0-48-generic
+ROCm 7.2.4（容器 rocm/dev-ubuntu-24.04:7.2.4-complete；主機未裝 ROCm 套件）
+HIP 7.2.53211
+Python 3.12.3（容器內）
+PaddlePaddle 3.5.0.dev20261216+4f8d9d864ae（原始碼自建，develop 分支）
+PaddleOCR 3.8.0（PP-OCRv6_medium det＋rec）
+```
 
 ## vLLM worker
 

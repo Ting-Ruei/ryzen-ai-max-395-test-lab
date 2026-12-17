@@ -1,5 +1,7 @@
 # PaddleOCR 3.8.0 在自建 Paddle ROCm wheel（gfx1151）
 
+English: [README.en.md](README.en.md)（兩版等價，衝突時以中文為準）
+
 ## 結論
 
 - 狀態：`experimental`
@@ -25,6 +27,10 @@
 | workload package | PaddleOCR 3.8.0 |
 | model repository／revision | PP-OCRv6_medium_det、PP-OCRv6_medium_rec（PaddleOCR 官方模型，首次執行自動下載，無固定 revision） |
 | source commit | PaddlePaddle/Paddle `develop` `4f8d9d864aeda08ad1d098b7427ec58e1789aee7` |
+
+> **Kernel 註記**：本機核心為 7.0.0-48-generic，比本 repo 其他紀錄的兩個環境都新
+> （主環境 7.0.0-29、2026-12-04 環境 7.0.0-44）。ROCm userspace 全部來自容器镜像，
+> 主機只透過 `/dev/kfd` 與 `/dev/dri` 提供 amdgpu 核心驅動。
 
 ## 安裝與執行
 
@@ -119,6 +125,18 @@ Dots-OCR（VLM）48.1s/頁。
 - wheel 檔名 `paddlepaddle_dcu` 與實際 ROCm 建置不一致（見「產物與驗證」）。
 - 與 Dots 的 A/B 未控制 decoder／token 設定，只作為輸出形式與速度對照。
 - 未測：手寫、傾斜／透氣变形、多頁批量、併發、長時間穩定性、功耗。
+
+## 先例與引用
+
+- **未找到既有的 gfx1151 Paddle ROCm 公開建置紀錄**：2026-12-17 以 GitHub 搜尋
+  （issues＋repos）查 "Paddle ROCm Strix Halo"／"gfx1151"／"8060S" 均為零結果；
+  本紀錄疑似填補該空缺。注意：搜尋僅涵蓋 GitHub，論壇帖可能存在。
+- 建置過程實際參考：PaddlePaddle/Paddle 上游原始碼（固定 commit）；AMD 官方
+  ROCm 7.2.4 dev 容器（容器內 repo.radeon.com apt 套件）；上游
+  [issue #78710](https://github.com/PaddlePaddle/Paddle/issues/78710)（BF16 ROCm）。
+  兩個 patch 均由上游建置錯誤推導，未參考任何第三方建置指南。
+- Strix Halo／gfx1151 相關社群工作（本建置未直接使用）：見
+  [docs/related-work.md](../../../docs/related-work.md)。
 
 ## Provenance
 

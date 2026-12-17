@@ -63,6 +63,20 @@ linux-firmware 20260319.git217ca6e4.1ubuntu
   [未確認原因的整機重設](../incidents/2026-12-04-data-fabric-sync-flood.md)，
   不能解讀為長時間穩定。GPU 上逐字產生文字的工作（含讀圖認字）目前暫停。
 
+## 2026-12-17 環境（容器 ROCm，PaddleOCR）
+
+PaddleOCR 列屬於這個環境；核心比 2026-12-04 環境更新，ROCm userspace 全部在容器內：
+
+```text
+Ubuntu 26.04.1
+Linux 7.0.0-48-generic
+ROCm 7.2.4（容器 rocm/dev-ubuntu-24.04:7.2.4-complete；主機未裝 ROCm 套件）
+HIP 7.2.53211
+Python 3.12.3（容器內）
+PaddlePaddle 3.5.0.dev20261216+4f8d9d864ae（原始碼自建，develop 分支）
+PaddleOCR 3.8.0（PP-OCRv6_medium det＋rec）
+```
+
 ## vLLM worker
 
 ```text

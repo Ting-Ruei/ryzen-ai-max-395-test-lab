@@ -28,6 +28,9 @@ Python 3.13 vLLM worker，以及長時間 soak／資源觀測。正式 benchmark
 ## 上游與官方
 
 - [opendatalab/MinerU](https://github.com/opendatalab/MinerU)
+- [PaddlePaddle/Paddle](https://github.com/PaddlePaddle/Paddle)（ROCm 原始碼自建；
+  gfx1151 實測見 [PaddleOCR 紀錄](../results/paddleocr-3.8.0/rocm-gfx1151-build/README.md)）
+- [PaddlePaddle/PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)
 - [vLLM documentation](https://docs.vllm.ai/)
 - [AMD ROCm documentation](https://rocm.docs.amd.com/)
 - [OmniDocBench](https://github.com/opendatalab/OmniDocBench)

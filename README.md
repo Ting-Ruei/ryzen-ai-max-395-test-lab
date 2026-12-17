@@ -80,7 +80,9 @@ PaddleOCR 3.8.0（PP-OCRv6_medium）在 `gfx1151` 上稳態 0.5s/頁（1240×175
 常駐 1.3 GiB；與 Dots-OCR（VLM）同頁 A/B 各 14/14（自製 ground-truth，非官方
 evaluator）。每種新解析度第一頁需 MIOpen kernel 编译（~55–110s）。屬非官方支援、
 `experimental` 狀態；失敗案例、patch 與限制見
-[自建與實測紀錄](results/paddleocr-3.8.0/rocm-gfx1151-build/README.md)。
+[自建與實測紀錄](results/paddleocr-3.8.0/rocm-gfx1151-build/README.md)（[English](results/paddleocr-3.8.0/rocm-gfx1151-build/README.en.md)）。
+核心為 7.0.0-48-generic（ROCm 全在容器內）；GitHub 搜尋未見既有 gfx1151 Paddle
+ROCm 公開建置紀錄。
 
 ## 專案原則
 

@@ -20,6 +20,7 @@
 | Linux `gfx1151`／Radeon 8060S | Jina v5 omni-small 向量、Jina reranker v3.5（2026-12-04） | PyTorch 2.15.0+rocm10.2.0，GPU FP32／BF16 | `experimental` | 合成輸入對 CPU FP32；[向量](../results/pytorch-2.15.0-rocm10.2.0/jina-embeddings-v5-omni-small/README.md)、[重排](../results/pytorch-2.15.0-rocm10.2.0/jina-reranker-v3.5/README.md) |
 | Linux `gfx1151`／Radeon 8060S | 向量、重排、GLM-OCR 服務短測（2026-12-04） | llama.cpp HIP、Transformers | `smoke-only` | 單次載入、合成輸入；[紀錄](../results/gpu-service-smoke/jina-and-glm-ocr/README.md) |
 | Linux NPU（XDNA2）／同一台 | Jina reranker v3.5（2026-12-10） | IRON `de1a549` 匯出整圖、XRT 2.21.75、修改版 TensorFold 伺服器（未公開） | `experimental` | 12 組合成輸入排序與 CPU FP32 相同；單次請求上限 2,048 詞元；未測併發、長時間與功耗；[紀錄](../results/iron-de1a549/npu2-jina-reranker-v3.5/README.md) |
+| Linux `gfx1151`／Radeon 8060S | PaddleOCR 3.8.0 PP-OCRv6 OCR（2026-12-17） | Paddle 3.5.0.dev 原始碼自建 ROCm wheel（`develop` `4f8d9d8`）、ROCm 7.2.4 容器、Python 3.12 | `experimental` | 稳態 0.5s/頁（1240×1754）；新解析度第一頁 ~55s（MIOpen 编译）；常駐 1.3 GiB；自製 14 項 ground-truth 14/14，未用官方 evaluator；[紀錄](../results/paddleocr-3.8.0/rocm-gfx1151-build/README.md) |
 
 ## 主環境
 

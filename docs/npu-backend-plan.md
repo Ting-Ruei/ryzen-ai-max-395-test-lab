@@ -118,7 +118,33 @@ decode 29.8 tok/s（1000-char/244 tok 樣本）；尚未測 MTP sidecar、C>1、
 
 ---
 
-## 8. 共通邊界與護欄
+## 8. 統一測試標準（2026-12-28 主人指示）
+
+- 之後所有模型測試以 **sparkDash（MiaAI-Lab/sparkDash，Apache-2.0，目前 v2.95.0）**
+  為統一標準；主人的 DGX 已用它監看設備，這次發現它同時含完整 benchmark 套件。
+- 採用／對齊其測試方法與欄位：
+  - **DecodeBench**：並發 1–32 的 streaming decode tok/s、固定取樣協定、warmup 32 tokens，
+    decode tok/s = `(completion_tokens − 1) / (last − first token)`。
+  - **PrefillBench**：1k–300k context sweep、unique-salt 前綴、固定 overhead 校準、
+    各大小重複次數、TTFT。
+  - **QualityBench v2**：固定 seed 題庫（QA／reasoning／arithmetic chain／state tracking／
+    GSM8K-Platinum／MMLU-Pro／MATH-500／MMLU／instruction following／long-context recall／
+    tokenizer／divergence／fidelity），temperature 0 + 固定 seed，題目 id 可逐題配對。
+  - **Fidelity**：`/v1/completions` `prompt_logprobs` 的 token NLL／perplexity／bits per byte，
+    與參考權重比較 ΔNLL、top-1 agreement、tail loss（TensorFold／vLLM 支援）。
+  - **Divergence**：長生成、迴圈、終止、JSON/schema、tool-call 正確性；跨 run 比 identical、
+    first divergence、edit distance。
+  - **ToolEvalBench**（SeraphimSerapis/tool-eval-bench fork，MIT）與 MiaAI-Lab
+    `local-coding-eval`（Suite 12 + SWE-bench Pro V2 HARD-51）。
+  - **統計與重現性**：Wilson 95% 區間、stratified bootstrap、paired McNemar（Holm 調整）、
+    paired bootstrap interval、noise floor（整輪重跑比 flip rate／identical rate），以及
+    engine record（引擎版本／commit／checkpoint hash／量化／KV dtype／TP／context／
+    speculative decoding／tokenizer hash 等）。
+- 若 sparkDash 尚未能在 amd395 Linux＋TensorFold 上直接跑，先做相容性評估；過渡期用我們
+  既有 harness 時，輸出欄位與重複／統計協定必須對齊上述標準，不可各寫一套孤兒腳本。
+- 引用／重製 sparkDash 與資料集時保留授權與出處（Apache-2.0、MIT 資料集聲明）。
+
+## 9. 共通邊界與護欄
 
 - 每步 bounded，完成後先回報（報告＋receipts）再放行下一步；不跳級、不擴大範圍。
 - 所有新檔在 amd395 `/home/tim/BioLab/llm_opt_20261227/` 下對應目錄：NemoChonk 用
@@ -131,8 +157,10 @@ decode 29.8 tok/s（1000-char/244 tok 樣本）；尚未測 MTP sidecar、C>1、
 - 每次測試後清容器，確認閒置 GTT 約 33 MB、MemAvailable >30 GiB；同機不重疊重型測試。
 - 任何新資料先更新本檔與 `strix-halo-inference-engine-landscape.md`；有突破再 push repo。
 
-## 9. 參考
+## 10. 參考
 
+- sparkDash 統一測試標準：https://github.com/MiaAI-Lab/sparkDash（Apache-2.0；README v2.95.0；
+  `server/collectors/{DecodeBench,PrefillBench,QualityBench,qualitySuite}.js`）
 - Qwen4 Phase 0 報告：`qwen4_prefill/reports/QWEN4-PHASE0-AUDIT-REPORT.md`
 - Qwen4 Phase 1 報告：`qwen4_prefill/reports/QWEN4-PHASE1-REPORT.md`
 - NemoChonk 下載狀態：`nemochonk/reports/NEMOCHONK-DOWNLOAD-ONLY-STATUS.md`

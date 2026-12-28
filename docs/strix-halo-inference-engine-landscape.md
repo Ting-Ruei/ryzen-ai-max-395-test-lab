@@ -188,6 +188,10 @@ MemAvailable 約 118.4 GiB、無殘留 llmopt 容器。
 5. NPU backend 與 GPU+NPU 偕同（NPU draft step／同步量測 → sidecar → embedding/rerank →
    0.6B 固定圖 LLM → draft backend）的研究計畫見
    [NPU backend 研究計畫](npu-backend-plan.md)。
+6. **統一測試標準（2026-12-28 主人指示）**：之後模型測試以 Mia 的
+   [sparkDash](https://github.com/MiaAI-Lab/sparkDash)（Apache-2.0）為基準，採 DecodeBench、
+   PrefillBench、QualityBench v2、Fidelity／Divergence、ToolEvalBench 與 engine record／
+   noise floor／paired 統計；詳見 [NPU backend 研究計畫 §8](npu-backend-plan.md#8-統一測試標準2026-12-28-主人指示)。
 
 ---
 

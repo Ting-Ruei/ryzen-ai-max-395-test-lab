@@ -185,6 +185,9 @@ MemAvailable 約 118.4 GiB、無殘留 llmopt 容器。
    引擎的同模型 A/B（目前完全未測）。
 4. 任何新資料先寫回本檔；若是有意義的突破（例如 NVFP4 target 修好後 MTP／DFlash2
    接受率合理、decode 超過 copies-only、或 profiler 可用），再更新 repo。
+5. NPU backend 與 GPU+NPU 偕同（NPU draft step／同步量測 → sidecar → embedding/rerank →
+   0.6B 固定圖 LLM → draft backend）的研究計畫見
+   [NPU backend 研究計畫](npu-backend-plan.md)。
 
 ---
 

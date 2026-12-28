@@ -38,6 +38,9 @@ Python 3.13 vLLM worker，以及長時間 soak／資源觀測。正式 benchmark
 
 ## Strix Halo（`gfx1151`）軟體盤點（2026-12-04）
 
+2026-12-28 的引擎版圖更新（含 SC117／Swift 目前設定與 Qwen4 Phase 0／Phase 1
+實測進度）另見 [Strix Halo 推理引擎與 Qwen4 實測整理](strix-halo-inference-engine-landscape.md)。
+
 只讀公開文件、原始碼與 issue，盤點當時沒有安裝或執行任何專案（同日另做的實測放在
 `results/`）。數字與問題都是**上游公開回報，本次未重現**；各家硬體、版本、量化與
 量法不同，不要拿來互相比較。標「已核對」的條目在 2026-12-04 回原頁讀過，其他是盤點

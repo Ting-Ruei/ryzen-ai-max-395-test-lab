@@ -81,8 +81,9 @@
 - 你目前最順、最成熟的路線是 **llama.cpp Vulkan RADV（kyuz0 toolbox）**；
   若只是要穩定跑通用模型，先維持。
 - **TensorFold** 是唯一直接針對 Qwen4 的 MLX／TFQ／NVFP4／EXL3 格式、MTP／DFlash2
-  與 gfx1151 HIP 做特化的引擎，因此值得繼續投資；目前主要缺口是 merged BF16 MTP
-  loader（Phase 1 修復中）、NVFP4／EXL3 kernel 效率與 profiler 相容性。
+  與 gfx1151 HIP 做特化的引擎，因此值得繼續投資；Phase 1 已補上 merged BF16 MTP
+  loader（TFQ-2.00 可用且 lossless），目前主要缺口是 NVFP4 target 品質、NVFP4／EXL3
+  kernel 效率與 profiler 相容性。
 - **gufo／strixite／Strata／mlxcel／Lemonade+FastFlowLM** 適合當候選 A/B：若要
   為 Qwen4-35B 選長期引擎，應挑 2–3 個在 gfx1151 有實際 benchmark 的專案做同模型、
   同 prompt、同量化條件的對照；目前尚未做這類跨引擎 A/B【未測】。
@@ -123,50 +124,74 @@ seed 42、max_tokens 32、cold request；單位：prefill / decode tok/s、峰�
 - **Profiling**：rocprof v1／v2／v3 都無法成功 profile TensorFold Zig server（libdw、
   panic、metric error、attach 無輸出），kernel 歸因目前是 timing＋原始碼推論。
 
-### 3.2 Phase 1 Step 1（進行中；【本機實測】截至 2026-12-28 05:50 UTC）
+### 3.2 Phase 1 Step 1 結果（【本機實測】2026-12-28；報告 `QWEN4-PHASE1-REPORT.md`）
 
 主人 2026-12-28 回覆「依照建議做」：核准 Phase 1、允許 bounded 修改 TensorFold 原始碼，
 先做 TFQ-2.00 merged BF16 MTP loader 與 DFlash2 跨格式 A/B；`qwen4-sc117` 維持 stopped。
 
-- **Patch**：`qwen4_prefill/phase1/patches/01-tfq2-merged-mtp-loader.patch`；
-  TensorFold working tree 共 9 檔修改、+323/−32，涉及 `index.zig`、
-  `hip/load.zig`、`hip/load_nvfp4.zig`、`hip/plan.zig`、`hip/tfq6_pack.zig`、
-  `hip/native_test.zig`、`index_tfq6_test.zig`、`index_nvfp4_test.zig`、
-  `hip/ops/project.zig`。尚未 commit。
-- **TFQ-2.00 開 MTP 後（preliminary，worker 尚未回報驗收）**：
-  - L28：接受率 29.2%（7/24），decode 33.8–55.2 tok/s；
-  - L923：接受率 87.0%（20/23），decode 64.3–102.5 tok/s；
-  - L1838：接受率 87.5%（21/24），decode 103.3–104.6 tok/s，峰值 GTT 15.98 GB。
-  - 相較 Phase 0 copies-only（L1838 decode 93.7–95.9）：長 prompt decode 有改善，
-    但短 prompt L28 低接受率時被 MTP overhead 拖慢；數值與 MLX MTP 基準
-    （24%／87.5%／88%）同級。
-- **NVFP4 開 MTP 後（異常待釐清）**：
-  - L28：24%（6/25），decode 10.4–10.8 tok/s；
-  - L923：87.0%（20/23），decode 20.0–20.4 tok/s；
-  - L1838：只有 19.2%（5/26），decode 10.0–10.5 tok/s，峰值 GTT 30.63 GB。
-  - 相較 Phase 0 copies-only（decode 21.7–22.3、GTT 28.57 GB）反而更慢，
-    且 L1838 接受率遠低於 TFQ 的 87.5%／MLX 的 88%——已請 worker 先比對
-    TFQ／NVFP4 的 MTP safetensors 佈局與同一 prompt 的 draft／verify 行為，
-    並檢查 NVFP4 verify 寬度 >1 的 kernel 成本，不先歸因為 overhead。
-- **DFlash2 A/B**：TFQ-2.00 加 `--drafter` 時第一次 health 檢查逾時 240 秒，
-  worker 正在排查；MLX/NVFP4 的 A/B 與 coding prompt 尚未完成。
-- **MLX 對照（Phase 1 重跑）**：L28 24%／48.6–50.9 tok/s、L923 87.5%／102.2–103.8、
-  L1838 88%／109.4–113.9、GTT 26.06 GB；與 Phase 0 在誤差內一致。
+**P1-01 merged BF16 MTP loader：已完成且 lossless**
+- Patch：`qwen4_prefill/phase1/patches/01-tfq2-merged-mtp-loader.patch`
+  （sha256 `e5293f62…0fd2`；基底 `9113384b`；9 檔、+323/−32；`git apply --check --reverse` 通過）。
+- 新 binary sha256 `b3fe9360…3bd3`；隔離建置成功，
+  `test-flashnext-hip-host` 8/8 steps 通過（含新增 `moeMerged` 與 merged MTP 測試）。
+- TFQ-2.00 與 NVFP4 日誌都從 `drafts: copies only` 變成 `drafts: MTP + copies`；
+  兩者 greedy 輸出 content sha256 與 Phase 0 copies-only 逐位元相同（lossless）。
+- **TFQ-2.00**：L1838 decode 93.7–95.9 → **103.3–104.6 tok/s（+9–10%）**；
+  L923 rep1 86.1 → 102.5；L28 rep1 51.3 → 55.2；但 cold rep0 受 MTP graph／初始化
+  成本影響（L28 33.8 vs 47.7、L923 64.3 vs 86.0）；GTT 13.78 → 15.98 GB，載入 +0.5–1.0 s。
+  MTP 接受率 L28 29.2%、L923 87.0%、L1838 87.5%，與 MLX 基準同級。
+- **NVFP4**：MTP 可正確載入但 decode 反而變慢（L28 10.4–10.9、L923 20.0–20.4、
+  L1838 10.0–10.5、custom 12.4–12.6，皆低於 copies-only 21.7–22.6；GTT 30.63 GB）。
 
-### 3.3 目前待辦（交棒用）
+**NVFP4 MTP 異常釐清（不是 loader 錯誤）**
+- NVFP4 與 TFQ 的 MTP 權重不同：NVFP4 31 個 tensor 全 BF16，norm/router/gate 與 MLX
+  原文 byte-identical；TFQ 51 個 tensor，FC／attention／shared 為 U32 affine 且 BF16 值不同
+  （轉換管線差異，非佈局錯誤）。
+- NVFP4 MTP 輸出 lossless：L28／L923／L1838 content sha256 與 Phase 0 copies-only 完全相同；
+  L28 接受率 24.0%（同 MLX 24.0%）、L923 87.0%（同 TFQ），僅 L1838 為 19.2%，
+  且伴隨 NVFP4 target 本身輸出偏離原文；無需修改 loader／kernel。
+- 成本面：NVFP4 每 target 列約 44–48 ms，width>1 未見災難性退化；L1838 MTP 每 token
+  需 52 列（copies-only 31 列）且 26 輪（TFQ 僅 10 輪），加上 MTP head BF16／denseRouted
+  固定成本，使 decode 22 → 10 tok/s。MTP head 的 `denseRouted` 是逐 item／逐 expert 的
+  host-sync `denseGemm`，屬後續可最佳化項目（非本次範圍）。
 
-1. 等 Phase 1 worker 完成：NVFP4 MTP 異常診斷、DFlash2 跨格式 A/B、coding prompt
-   （>2K tokens）、最終報告與清理驗證。
-2. 驗收 Patch 正確性與數值（MTP logits／接受率、輸出品質 sanity、單元測試）後，
-   再決定是否進 Phase 2（NVFP4／EXL3 kernel）或先補 profiler。
+**P1-02 DFlash2 跨格式 A/B：已完成**
+- 先前 health timeout 原因：第一次掛載路徑指到上層目錄造成 FileNotFound、`--rm` 容器早退；
+  改掛 `/data/models/Qwen4-Swift-DFlash2/draft-hf` 後正常。
+- `--drafter` 時日誌為 `drafts: DFlash2 (/draft) + copies`，MTP 不再 active，但 TFQ／NVFP4
+  的 MTP 權重仍佔 GTT +0.27–0.30 GB；驗證輸出皆 lossless。
+- **TFQ-2.00**：DFlash2 與 MTP 互有勝負；L1838 rep1 111.8 vs MTP 104.6、L923 rep0 86.1
+  vs 64.3，但 rep1 91.8 vs 102.5；自訂 coding prompt（2550 tokens）DFlash2 明顯較低
+  （38.9–47.3 vs MTP 52.9–57.4，接受率 17–30% vs MTP 40.9%）。
+- **NVFP4**：DFlash2 在四個 prompt 的 decode 都高於 NVFP4 MTP（L28 15.8–17.2、
+  L923 21.1–23.5、L1838 14.7–15.2、custom 15.5–16.5），但僅 L923 與 copies-only
+  相近，其餘仍低於 copies-only（21.7–22.6）；GTT 30.91 GB 最高。
+- **MLX**：DFlash2 在 L923（115.0–119.5 vs 102.2–103.8，+12–15%）與 L1838
+  （113.7–115.0 vs 109.4–113.9）較好；L28 較低（44.7–46.9 vs 48.6–50.9）；
+  自訂 prompt 明顯較低（62.8–71.3 vs 96.6–100.9，MTP 接受率 95.5% vs DFlash2 45–70%）。
+- 推論：DFlash2 不能取代所有格式／prompt 的 learned MTP；TFQ／MLX 優先保留 MTP
+  （或依 prompt 動態切換），NVFP4 可考慮 DFlash2，但需先處理 NVFP4 target 品質／速度。
+
+**清理狀態**：`qwen4-sc117` 維持 Exited(0)、9033 無 listener、閒置 GTT 33,361,920 B、
+MemAvailable 約 118.4 GiB、無殘留 llmopt 容器。
+
+### 3.3 目前待辦
+
+1. 驗收 Phase 1 worker 最終產出（patch 是否保留在 TensorFold repo、是否需 commit／開 PR）與
+   NVFP4 target 品質問題（Phase 2 首批：先查 NVFP4 kernel／quant 數值）。
+2. 決定是否最佳化 MTP head 的 `denseRouted`（批次 expert、避免 host sync、或轉 affine／
+   專用 kernel），降低低接受率時的固定成本。
 3. 評估是否挑 gufo／strixite／Strata／mlxcel／Lemonade+FastFlowLM 做 2–3 個候選
    引擎的同模型 A/B（目前完全未測）。
-4. 任何新資料先寫回本檔；若是有意義的突破（例如 NVFP4 MTP decode 超過 copies-only
-   且接受率合理、DFlash2 跨格式成功、或 profiler 可用），再 commit／push 到 repo。
+4. 任何新資料先寫回本檔；若是有意義的突破（例如 NVFP4 target 修好後 MTP／DFlash2
+   接受率合理、decode 超過 copies-only、或 profiler 可用），再更新 repo。
 
 ---
 
 ## 4. 突破與更新紀錄
 
-- 2026-12-28：建立本檔，記錄公開引擎版圖與 Qwen4 Phase 0／Phase 1 preliminary；
-  尚無最終突破，Phase 1 worker 仍在跑。
+- 2026-12-28：Phase 1 P1-01/P1-02 完成【本機實測】：merged BF16 MTP loader 可用且 lossless，
+  TFQ-2.00 warm decode 提升 9–19%（GTT +2.2 GB）；DFlash2 跨格式 A/B 顯示格式／prompt
+  相關性大；NVFP4 MTP 接受率低是 target 品質與成本問題而非 loader 錯誤。屬里程碑，
+  尚未到全面突破；待 NVFP4 target 品質修正或 profiler／kernel 進展再更新 repo。
+- 2026-12-28：建立本檔，記錄公開引擎版圖與 Qwen4 Phase 0／Phase 1 進度。

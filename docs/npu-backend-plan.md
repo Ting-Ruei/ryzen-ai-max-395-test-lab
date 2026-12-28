@@ -45,7 +45,9 @@ mmproj Q8_0 1,827,190,752 B；sha256 全 MATCH）。既有極少量基線【既�
 53.47 GB、244-token prompt prefill 598 tok/s、7,613-token prompt prefill 796 tok/s、
 decode 29.8 tok/s（1000-char/244 tok 樣本）；尚未測 MTP sidecar、C>1、參數掃描。
 
-本次「先玩玩看」只做**基本特性了解**，不急著全面最佳化：
+本次「先玩玩看」只做**基本特性了解**，不急著全面最佳化（**必須用 sparkDash 跑一次並留下基準記錄**，含
+Decode／Prefill／Quality v2；若 sparkDash 尚未能在 amd395 直接跑，先用相同協定在既有 harness 對齊
+engine record 與統計欄位，並在報告註明）：
 - 讀取 GGUF metadata：架構、層數、expert 數／active experts、context 上限、rope、tokenizer 詞表、
   KV cache 形狀、MTP 結構、mmproj 影像編碼器。
 - 確認可用 runtime（llama.cpp ROCm/HIP、TensorFold 是否已有 family／format 支援），

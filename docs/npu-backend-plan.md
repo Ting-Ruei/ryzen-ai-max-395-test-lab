@@ -16,12 +16,14 @@
 | 順序 | 項目 | 狀態 |
 |---|---|---|
 | 0 | **item 169** Qwen4 Phase 2：TFQ-2.00 MTP head denseRouted／merged 路徑最佳化 | 進行中（dispatch `ctx_4556008eb014`）；**不中斷** |
-| 1 | **item 159** NemoChonk Nano 基本特性了解 | 下一個；等 item 169 完成後派工 |
-| 2 | **NPU-0** NPU draft step／跨裝置同步延遲量測 PoC | 待派工 |
-| 3 | **NPU-1** TensorFold sidecar 整合（外部 NPU 服務） | 待派工 |
-| 4 | **NPU-2** embedding／rerank 原生 NPU backend | 待派工 |
-| 5 | **NPU-3** 0.6B 固定圖 LLM NPU backend | 待派工 |
-| 6 | **NPU-4** draft backend（NPU draft + GPU target） | 待派工；依 NPU-0 結果決定路線 A/B 或暫緩 |
+| 1 | **item 175** sparkDash 統一測試標準：amd395／TensorFold 相容性評估與導入 | 等 item 169 完成後派工 |
+| 2 | **item 176** sparkDash 重測既有模型與原 SC117／Swift 配置 | 等 item 175 完成後派工 |
+| 3 | **item 159** NemoChonk Nano 基本特性了解 | 隨後派工（對齊 sparkDash 協定） |
+| 4 | **NPU-0** NPU draft step／跨裝置同步延遲量測 PoC | 待派工 |
+| 5 | **NPU-1** TensorFold sidecar 整合（外部 NPU 服務） | 待派工 |
+| 6 | **NPU-2** embedding／rerank 原生 NPU backend | 待派工 |
+| 7 | **NPU-3** 0.6B 固定圖 LLM NPU backend | 待派工 |
+| 8 | **NPU-4** draft backend（NPU draft + GPU target） | 待派工；依 NPU-0 結果決定路線 A/B 或暫緩 |
 
 同機重型測試不重疊：item 169 在 amd395 跑 sweep 時，不並行啟動另一場 GPU／大型模型測試。
 
@@ -57,6 +59,24 @@ decode 29.8 tok/s（1000-char/244 tok 樣本）；尚未測 MTP sidecar、C>1、
 
 驗收：基本特性表（架構／參數／記憶體／context／KV／MTP）、最小 load/prefill/decode 實測、
 與 DGX Spark 差距拆解、下一步最佳化候選清單；清理狀態（無殘留容器、GTT 回閒置）。
+
+## 2A. item 176：sparkDash 重測既有模型與原 SC117／Swift 配置（2026-12-28 主人新增）
+
+在 item 175 完成 sparkDash 導入評估後，用同一套 sparkDash 標準重測之前跑過的與原本在用的配置：
+- **原 SC117／Swift 配置【本機實測】**：`Qwen4-SC117-Q6KXL`（port 9033）與
+  `Qwen4-Swift-Q6K`（port 9031），映像 `kyuz0/amd-strix-halo-toolboxes:vulkan-radv`
+  （llama.cpp Vulkan RADV）。主人此次指示可為測試啟動 `qwen4-sc117`（先前 Phase 0 的
+  stopped 限制在測試窗口內放寬；測完回報狀態並詢問是否維持 running）。
+- **先前跑過的模型／路徑**（沿用 repo results／能力表紀錄）：Qwen4-35B-A3B 的 TensorFold
+  MLX／TFQ-2.00／EXL3（NVFP4 非優先）；Qwen3-Embedding-0.6B、jina-embeddings-v5、
+  jina-reranker-v3.5、PaddleOCR 3.8.0、MinerU 3.4.4、dots.mocr、GLM-OCR 等已驗證或
+  實驗性項目；以及 amd395 既有 serving 容器（rapidocr 等）。實際可測清單先在 item 175
+  的報告與能力表對帳後再定，不憑記憶亂跑。
+- **協定**：LLM 用 sparkDash DecodeBench／PrefillBench／QualityBench v2（含 Fidelity／
+  Divergence）；沒有對應 harness 的 embedding／rerank／OCR，沿用既有量測腳本但對齊
+  engine record（模型／版本／量化／後端設定）與重複／統計欄位，不可用舊的單次樣本冒充比較。
+- 重型測試同機不並行；每次測完清容器、保留 receipts；`qwen4-sc117` 测试完成后的状态
+  依主人指示決定，不擅自長期改變原服務。
 
 ## 3. NPU-0：NPU draft step／跨裝置同步延遲量測 PoC
 
